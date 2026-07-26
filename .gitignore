@@ -1,0 +1,46 @@
+# --- Secrets ---
+.env
+*.key
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+build/
+dist/
+
+# --- Virtual environments ---
+.venv/
+venv/
+env/
+
+# --- Jupyter ---
+.ipynb_checkpoints/
+
+# --- Vector store / local data caches ---
+chroma_db/
+*.sqlite3
+data/raw/*
+data/processed/*
+!data/raw/.gitkeep
+!data/processed/.gitkeep
+
+# --- Model caches ---
+.cache/
+*.gguf
+*.bin
+
+# --- Evaluation outputs (keep structure, not every run's raw output) ---
+evals/ragas_runs/*
+!evals/ragas_runs/.gitkeep
+
+# --- OS/editor ---
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# --- Logs ---
+*.log

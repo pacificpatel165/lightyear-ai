@@ -1,0 +1,29 @@
+# Core
+python-dotenv==1.0.1
+
+# Embeddings (local, CPU)
+sentence-transformers==3.0.1
+
+# Vector store
+chromadb==0.5.5
+
+# Hybrid retrieval
+rank-bm25==0.2.2
+
+# LLM clients
+google-generativeai==0.8.3
+groq==0.11.0
+
+# Orchestration (add when you get to Phase 1 chunking/indexing)
+# llama-index==0.11.0
+# langchain==0.3.0
+
+# API
+fastapi==0.115.0
+uvicorn[standard]==0.31.0
+
+# Evaluation
+ragas==0.1.20
+
+# Dev / testing
+pytest==8.3.3

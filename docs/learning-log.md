@@ -14,6 +14,14 @@ Dated notes: what you learned, what confused you, what you'd do differently. Wri
 
 ---
 
+### 2026-07-27 — Track S, Concept 4: minimal ingestion (spike)
+**Did:** Wrote the naive spike ingestion pieces — `src/ingestion/sample_data.py` (5 hardcoded astronomy snippets), `src/ingestion/chunker.py` (fixed-size 200-char chunking, no overlap, no sentence-boundary awareness), and `src/ingestion/spike_ingest.py` as a runnable entry point. Ran it: 5 docs → 10 chunks, confirmed some chunks cut mid-word as expected for character-based chunking.
+**Learned:** Also formalized the learning workflow itself — added a sixth step (Commit) to the concept loop in `docs/learning-plan.md`, so each concept lands as its own git commit instead of accumulating uncommitted across concepts.
+**Confused by / open question:** none — ran clean on first try.
+**Next:** Track S, Concept 5 — embed the chunks locally and store them in Chroma.
+
+---
+
 ### 2026-07-27 — Track A checkpoint
 **Did:** Learned Concept 1 (what RAG is and why it beats fine-tuning/plain-LLM for this project) and Concept 2 (the layered architecture: ingestion → retrieval → generation → features → api). Made a one-page visual summary of Concept 1 (`docs/concepts/01-rag-basics.html`) and set up a reusable template for future concept docs. Decided on "spike, then deepen" sequencing instead of full depth-first per track.
 **Learned:** RAG answer quality is bounded by retrieval quality, not generation quality — this is *why* the project builds/tests retrieval before generation, not just a curriculum ordering choice. Also: the five-layer boundaries follow the one-directional dependency chain (ingestion never depends on anything downstream), which is what actually forces the build order.

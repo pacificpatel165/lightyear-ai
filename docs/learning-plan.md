@@ -1,14 +1,15 @@
 # Learning Plan — Concept by Concept
 
-How we build LightYear AI: one concept at a time, never a full phase dumped in one shot. Every concept follows the same five-step loop before moving to the next:
+How we build LightYear AI: one concept at a time, never a full phase dumped in one shot. Every concept follows the same six-step loop before moving to the next:
 
 1. **Learn** — short explanation of the concept, why it matters here, and the tradeoffs relevant to a $0/CPU-only setup. For concepts dense enough to benefit from a picture (RAG flow, chunking tradeoffs, hybrid search, RAGAS metrics), we produce a one-page visual summary in `docs/concepts/` — see `docs/concepts/README.md` for the format. Not every concept needs one.
 2. **Design** — decide how *this project specifically* will implement it (options considered, choice made).
 3. **Code** — implement just that piece, nothing ahead of it.
-4. **Test** — write the test(s) for that piece and run them.
-5. **Checkpoint** — log the decision in `docs/decisions.md` and the session in `docs/learning-log.md`, then move on.
+4. **Test** — write the test(s) for that piece and run them (Track S spike steps skip formal tests on purpose — see Track S note).
+5. **Checkpoint** — log the decision in `docs/decisions.md` (if it was a real decision) and the session in `docs/learning-log.md`.
+6. **Commit** — `git add` + `git commit` referencing the concept number (e.g. `git commit -m "Concept 4: minimal ingestion (spike)"`) before starting the next concept's Learn step. One concept = one commit; don't let two concepts' code land in the same commit.
 
-Nothing gets built out of order. Retrieval isn't touched until ingestion works and is tested; generation isn't touched until retrieval is verified against `docs/eval-questions.md`.
+Nothing gets built out of order. Retrieval isn't touched until ingestion works and is tested; generation isn't touched until retrieval is verified against `docs/eval-questions.md`. And nothing gets explained-and-coded in the same breath as a prior concept's commit — commit first, then move on.
 
 ---
 

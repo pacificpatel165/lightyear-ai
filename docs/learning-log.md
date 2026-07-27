@@ -2,6 +2,8 @@
 
 Dated notes: what you learned, what confused you, what you'd do differently. Write an entry every session — it's more useful in three months than it feels right now.
 
+**Newest entries go on top** — add new entries directly below "Format", above the most recent existing entry, so the file reads latest-first.
+
 ## Format
 
 ### YYYY-MM-DD
@@ -9,6 +11,14 @@ Dated notes: what you learned, what confused you, what you'd do differently. Wri
 **Learned:** the actual concept/skill gained.
 **Confused by / open question:** anything unresolved.
 **Next:** what you'll tackle next session.
+
+---
+
+### 2026-07-27 — Track A checkpoint
+**Did:** Learned Concept 1 (what RAG is and why it beats fine-tuning/plain-LLM for this project) and Concept 2 (the layered architecture: ingestion → retrieval → generation → features → api). Made a one-page visual summary of Concept 1 (`docs/concepts/01-rag-basics.html`) and set up a reusable template for future concept docs. Decided on "spike, then deepen" sequencing instead of full depth-first per track.
+**Learned:** RAG answer quality is bounded by retrieval quality, not generation quality — this is *why* the project builds/tests retrieval before generation, not just a curriculum ordering choice. Also: the five-layer boundaries follow the one-directional dependency chain (ingestion never depends on anything downstream), which is what actually forces the build order.
+**Confused by / open question:** none yet — Track A was concept-only, no code written.
+**Next:** Track S — the end-to-end spike. Minimal ingestion on ~5 sample docs, embed + store in Chroma, naive top-k retrieval, simple grounded prompt to Gemini Flash-Lite, manual check against a few eval questions.
 
 ---
 

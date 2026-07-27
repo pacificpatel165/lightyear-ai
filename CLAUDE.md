@@ -6,7 +6,7 @@ Context Claude Code should load at the start of every session in this repo.
 
 LightYear AI: a production-ready, RAG-based AI assistant for astronomy. It answers natural-language astronomy questions using retrieved, cited knowledge, and supports quizzes, flashcards, and learning recommendations. This is a personal learning project — the explicit goal is to learn end-to-end RAG architecture and best practices, not just ship a feature.
 
-Full roadmap: `docs/architecture.md`. Current phase and priorities: see `docs/decisions.md` and `docs/learning-log.md` (most recent entries reflect current state).
+Full roadmap: `docs/architecture.md`. Current phase and priorities: see `docs/decisions.md` and `docs/learning-log.md` (newest entry is at the top of the file — read that one first for current state).
 
 **This is a teaching project.** Follow `docs/learning-plan.md` — one numbered concept at a time (learn → design → code → test → checkpoint), never a full phase at once. Don't jump ahead to a later concept even if it would be faster; the point is to build understanding alongside the code.
 

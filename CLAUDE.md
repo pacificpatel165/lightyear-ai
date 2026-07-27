@@ -8,6 +8,10 @@ LightYear AI: a production-ready, RAG-based AI assistant for astronomy. It answe
 
 Full roadmap: `docs/architecture.md`. Current phase and priorities: see `docs/decisions.md` and `docs/learning-log.md` (most recent entries reflect current state).
 
+**This is a teaching project.** Follow `docs/learning-plan.md` — one numbered concept at a time (learn → design → code → test → checkpoint), never a full phase at once. Don't jump ahead to a later concept even if it would be faster; the point is to build understanding alongside the code.
+
+**This mimics real practice, it isn't a production build.** Optimize for learning-per-effort, not for production-grade confidence — see "This is a simulation of real practice, not a production build" in `docs/learning-plan.md` for what that means in practice (concise explanations by default, mocked tests over live API calls, no hardening that has no learning payoff).
+
 ## Hard constraints
 
 - **Budget: $0/month.** Do not introduce paid services or SDKs that require a credit card without flagging it first. Default stack: local sentence-transformers embeddings, Chroma (dev) or Qdrant Cloud free tier, Google Gemini API free tier (**Flash-Lite model**, not Pro — Pro's free quota is only 5 RPM/100 req per day), Groq as backup, RAGAS for eval, FastAPI, Render free tier for any hosted demo.

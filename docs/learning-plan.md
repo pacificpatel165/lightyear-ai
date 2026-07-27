@@ -1,0 +1,92 @@
+# Learning Plan — Concept by Concept
+
+How we build LightYear AI: one concept at a time, never a full phase dumped in one shot. Every concept follows the same five-step loop before moving to the next:
+
+1. **Learn** — short explanation of the concept, why it matters here, and the tradeoffs relevant to a $0/CPU-only setup. For concepts dense enough to benefit from a picture (RAG flow, chunking tradeoffs, hybrid search, RAGAS metrics), we produce a one-page visual summary in `docs/concepts/` — see `docs/concepts/README.md` for the format. Not every concept needs one.
+2. **Design** — decide how *this project specifically* will implement it (options considered, choice made).
+3. **Code** — implement just that piece, nothing ahead of it.
+4. **Test** — write the test(s) for that piece and run them.
+5. **Checkpoint** — log the decision in `docs/decisions.md` and the session in `docs/learning-log.md`, then move on.
+
+Nothing gets built out of order. Retrieval isn't touched until ingestion works and is tested; generation isn't touched until retrieval is verified against `docs/eval-questions.md`.
+
+---
+
+## Track A — Foundations (concept only, no code yet)
+1. What RAG is and why it beats fine-tuning/pure-LLM for this use case ✅
+2. The layered architecture of this project (ingestion → retrieval → generation → features → api) and why the boundaries are drawn there
+
+## Track S — End-to-end spike (build fast, deepen later)
+
+Sequencing choice: **spike first, then deepen** (not fully depth-first). We build one crude, naive, end-to-end pass across ingestion → retrieval → generation before hardening any single layer. Goal is a working loop you can point at, fast — polish comes in Tracks B-D afterward, now that you have a mental model of where each concept fits.
+
+3. What a spike is and why we're doing one here (speed over rigor, on purpose)
+4. Code: minimal ingestion — a handful (~5) of sample astronomy snippets, fixed-size chunking, no cleaning polish
+5. Code: embed chunks (`sentence-transformers`) and store in Chroma
+6. Code: naive top-k cosine retrieval — no hybrid search, no reranking
+7. Code: simple grounded prompt → Gemini Flash-Lite → printed answer with source
+8. Manual check: run 3-5 questions from `docs/eval-questions.md` through the spike and eyeball the results — no formal test suite yet, that's intentional
+9. Checkpoint: log what worked and what felt shaky in `docs/learning-log.md` — this becomes the punch list for Tracks B-D
+
+## Track B — Deepen ingestion (Phase 1)
+10. Document loading & cleaning (the real version, replacing the spike's shortcut)
+11. Chunking strategies (fixed vs. semantic vs. hierarchical) → design the real chunking approach, replace the spike's naive fixed-size chunking
+12. Test: unit tests for the chunker
+13. Embeddings — what they are, why local `sentence-transformers` fits our CPU-only constraint
+14. Vector stores — what Chroma actually does under the hood
+15. Test: integration test — ingest the fixture corpus, assert chunk count/embedding dimensions
+16. Checkpoint
+
+## Track C — Deepen retrieval (Phase 2)
+17. Similarity search / cosine similarity / top-k retrieval — the theory behind what the spike did blindly
+18. Test: known query returns the expected chunk
+19. Hybrid search — why vector-only search misses exact terms; BM25 fusion; replace the spike's naive retriever
+20. Reranking — what it buys you, why we're skipping a paid reranker for v1
+21. Test: run all of `docs/eval-questions.md` through retrieval, inspect actual retrieved chunks
+22. Checkpoint
+
+## Track D — Deepen generation (Phase 3)
+23. Grounded prompting — instructing the model to answer only from context, cite sources, say "I don't know"; replace the spike's simple prompt
+24. Test: mocked prompt-formatting test + a handful of live calls against eval questions
+25. Multi-turn conversation / session memory
+26. **Milestone checkpoint:** hardened ask → retrieve → generate → cited answer loop working end-to-end against all eval questions
+
+## Track E — Educational features (Phase 4)
+27. Structured-output prompting (getting reliable JSON back from an LLM)
+28. Code + test: quiz generation
+29. Flashcards & spaced repetition (SM-2 algorithm)
+30. Code + test: flashcard extraction/scheduling
+31. Simple recommendation logic (rule-based, not ML)
+32. Code + test: recommendations
+33. Checkpoint
+
+## Track F — Productionization & deployment (Phase 5)
+34. API design basics — REST, FastAPI routing/schemas
+35. Code + test: FastAPI endpoints wrapping the pipeline
+36. Evaluation harness — what RAGAS actually measures (faithfulness, answer relevance, context precision)
+37. Code: eval script logging dated runs to `evals/ragas_runs/`
+38. Observability & guardrails — logging, rate limiting, input sanitization, cost tracking
+39. Code: add logging/guardrails
+40. Containerization — Docker basics, why it matters for reproducible deploys
+41. Code: Dockerfile
+42. Deployment — Render free tier, cold starts, what changes vs. local
+43. Deploy and verify the live demo
+44. (Optional) CI basics — GitHub Actions running `pytest` on push
+45. Final end-to-end check against the deployed API + retrospective in `docs/learning-log.md`
+
+---
+
+## Ground rules
+
+- We don't start a new numbered item until the current one has working, tested code (where applicable) and a checkpoint entry.
+- Every retrieval/generation change gets checked against `docs/eval-questions.md`, not eyeballed.
+- If a concept has real depth (e.g., embeddings, hybrid search), the "Learn" step can point to specific docs/papers to read outside the session — Cowork/Claude Code will explain the core idea, but reading primary sources is part of actually learning this.
+
+## This is a simulation of real practice, not a production build
+
+The point is to mimic how a real RAG project gets architected, designed, coded, and tested — not to reach production-grade confidence. That changes how we spend effort:
+
+- **Explanations default to concise**, not exhaustive. Deep dives happen only when a concept genuinely warrants it (embeddings math, hybrid search, RAGAS metrics) or when explicitly requested — not as the default mode.
+- **Claude effort level: default to Medium** for explanations, routine coding, and boilerplate. Reserve High effort for the moments that actually need it — a stubborn retrieval bug, a real design tradeoff with no obvious answer. Quality-per-token matters more here than squeezing out the last bit of polish.
+- **Testing favors mocks over live calls.** Unit and integration tests mock the LLM by default (per `CLAUDE.md`); live Gemini/Groq calls are for spot-checking against `docs/eval-questions.md`, not for routine test runs — this keeps both Claude usage and free-tier API quota from burning on repetition.
+- **Skip production hardening that has no learning payoff here.** E.g., we'll still add basic guardrails/logging in Track F because *understanding* observability is part of the curriculum, but we won't chase things like high-availability, horizontal scaling, or enterprise auth — those aren't what this project is teaching.

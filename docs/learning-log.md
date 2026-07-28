@@ -14,6 +14,14 @@ Dated notes: what you learned, what confused you, what you'd do differently. Wri
 
 ---
 
+### 2026-07-27 — Track S, Concept 5: embed + store in Chroma (spike)
+**Did:** Wrote `src/retrieval/embedder.py` (local `sentence-transformers` wrapper, `all-MiniLM-L6-v2`), `src/retrieval/vector_store.py` (persistent Chroma collection wrapper, cosine similarity), and `src/retrieval/spike_index.py` tying chunking → embedding → storage together. Ran it: embedded and stored all 10 chunks successfully.
+**Learned:** Hit a real dependency bug, not a code bug — chromadb 0.5.5's telemetry code calls `posthog.capture()` with an old positional signature that posthog>=3.0 removed, so `uv`'s default resolution (posthog 7.x) broke it on every Chroma call. Disabling telemetry via `ANONYMIZED_TELEMETRY=False` didn't fully suppress it in this chromadb version — the client is constructed before the setting is checked. Fixed by pinning `posthog<3.0.0` (logged in `docs/decisions.md`), not by muting the symptom. Also learned `uv sync` alone doesn't put `.venv` on `PATH` — use `uv run python ...` or activate the venv explicitly, otherwise plain `python3` silently falls back to system Python with none of the project's dependencies installed.
+**Confused by / open question:** none now — root-caused and fixed rather than papered over.
+**Next:** Track S, Concept 6 — naive top-k cosine retrieval: query the stored collection with a question and get back the closest chunks.
+
+---
+
 ### 2026-07-27 — Track S, Concept 4: minimal ingestion (spike)
 **Did:** Wrote the naive spike ingestion pieces — `src/ingestion/sample_data.py` (5 hardcoded astronomy snippets), `src/ingestion/chunker.py` (fixed-size 200-char chunking, no overlap, no sentence-boundary awareness), and `src/ingestion/spike_ingest.py` as a runnable entry point. Ran it: 5 docs → 10 chunks, confirmed some chunks cut mid-word as expected for character-based chunking.
 **Learned:** Also formalized the learning workflow itself — added a sixth step (Commit) to the concept loop in `docs/learning-plan.md`, so each concept lands as its own git commit instead of accumulating uncommitted across concepts.

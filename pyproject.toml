@@ -9,6 +9,7 @@ dependencies = [
     "python-dotenv==1.0.1",
     "sentence-transformers==3.0.1",
     "chromadb==0.5.5",
+    "posthog<3.0.0",  # chromadb 0.5.5's telemetry code breaks against posthog>=3.0's new capture() signature
     "rank-bm25==0.2.2",
     "google-generativeai==0.8.3",
     "groq==0.11.0",

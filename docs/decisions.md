@@ -2,11 +2,19 @@
 
 One entry per nontrivial architectural choice — what was decided and why. Keeps you from re-litigating the same decision months later.
 
+**Newest entries go on top**, same as `docs/learning-log.md`.
+
 ## Format
 
 ### YYYY-MM-DD — Short title
 **Decision:** what was chosen.
 **Why:** the reasoning, alternatives considered, tradeoffs accepted.
+
+---
+
+### 2026-07-27 — Pin posthog below 3.0
+**Decision:** Added an explicit `posthog<3.0.0` pin alongside `chromadb==0.5.5`.
+**Why:** chromadb 0.5.5's bundled telemetry client calls `posthog.capture()` with the old (pre-3.0) positional signature. Without the pin, `uv` resolved the newest posthog (7.x), which broke that call and printed "Failed to send telemetry event" on every Chroma operation. Disabling telemetry via `ANONYMIZED_TELEMETRY=False` did not fully suppress it in this chromadb version — the client object still gets constructed before the setting is checked. Pinning posthog to a compatible major version fixed it at the source instead of just muting a symptom.
 
 ---
 

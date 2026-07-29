@@ -14,6 +14,22 @@ Dated notes: what you learned, what confused you, what you'd do differently. Wri
 
 ---
 
+### 2026-07-27 — Track S checkpoint (Concept 9): spike complete
+**Did:** Closed out the spike. Full architecture from Concept 2 is real and working end to end — ingestion → chunk → embed → store → retrieve → generate → cited answer — verified against all 6 eval questions (5/5 correct + 1/1 correct decline). Track S is done: Concepts 3-9 all learned, designed, coded, checked, logged, and committed.
+**Learned (the honest punch list for Track B onward, derived from what actually happened, not guessed in advance):** Chunking is fixed-size and cuts mid-word — no real chunking-strategy decision was made yet (Track B, Concept 11). Retrieval is pure vector similarity with no hybrid search, never stress-tested past 5 hand-picked snippets (Track C, Concepts 17-21). Generation's citation format isn't validated — nothing checks the cited chunk id is real, no multi-turn memory (Track D, Concepts 23-26). And there is no formal automated test coverage anywhere yet — `spike_eval.py` is convenience tooling, not a safety net; a regression tomorrow wouldn't be caught automatically.
+**Confused by / open question:** none — the gaps above are expected, not bugs, and are exactly Track B/C/D's job to close.
+**Next:** Track B, Concept 10 — document loading & cleaning, the real version, replacing the spike's 5 hardcoded snippets.
+
+---
+
+### 2026-07-27 — Track S, Concept 8: manual check (spike)
+**Did:** Filled `docs/eval-questions.md` with real content for the first time — 5 in-scope questions (one per sample doc) plus 1 out-of-scope question to test decline behavior. Ran all 6 through the full spike loop. Result: 6/6 passed — every in-scope question retrieved the correct chunk and answered with the right fact and citation; the out-of-scope question (Andromeda galaxy distance) correctly declined with "I don't know" instead of answering from the model's own training knowledge. Also built `src/generation/spike_eval.py`, a batch runner so re-checking all 6 questions is one command instead of six, with a pass/fail check per question and a dated results file written to `evals/ragas_runs/` (gitignored, local run history).
+**Learned:** The out-of-scope check is the one that actually proves grounding works — any model easily answers the Andromeda question correctly from memory, so watching it decline instead (because the prompt scopes it to context-only) is stronger evidence than the 5 correct answers combined. Also: batch-testing tooling doesn't have to wait for the "real" pytest suite (Track B/C/D) to be useful — a lightweight script over the same questions removes the repetitive-command friction now, without pretending it's real test coverage for code that's about to be replaced.
+**Confused by / open question:** none — clean run.
+**Next:** Track S, Concept 9 — the Track S checkpoint: log what worked and what felt shaky as the actual punch list for Track B (deepen ingestion).
+
+---
+
 ### 2026-07-27 — Track S, Concept 7: grounded prompt → Gemini → cited answer (spike)
 **Did:** Wrote `src/generation/prompt.py` (grounded prompt template demanding chunk-id citations and an explicit "I don't know" instead of guessing) and `src/generation/gemini_client.py` (minimal Gemini wrapper), tied together in `src/generation/spike_generate.py`. Ran it end-to-end: retrieval → prompt → Gemini → correctly cited answer (`"...4.24 light-years away [proxima-centauri-0]"`).
 **Learned:** Three real-world things beyond the RAG concept itself. (1) `gemini-2.5-flash-lite` returned a 404 — no longer available to new API keys — so switched the default to `gemini-2.5-flash`, made the model name config-driven (`GENERATION_MODEL` in `.env`) instead of hardcoded, and logged the change in `docs/decisions.md` since it revises the earlier free-tier stack decision (lower quota headroom now: ~250 req/day vs. Flash-Lite's ~1,000). (2) Answer wording varies between identical calls — expected LLM sampling behavior (`temperature`), not a bug; what matters is the fact and citation staying consistent, which they did. (3) Caught a real security near-miss: a live API key briefly landed in `.env.example` (the committed template) instead of `.env` (gitignored) — confirmed it was never actually committed, fixed the file, and this is a good general lesson to always double check which of the two files you're editing.

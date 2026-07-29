@@ -21,7 +21,8 @@ Full roadmap: `docs/architecture.md`. Current phase and priorities: see `docs/de
 ## Conventions
 
 - Python 3.11+. `pyproject.toml` is the source of truth for dependencies and tool config (pytest, ruff); `requirements.txt` is a plain-pip fallback — regenerate it from `pyproject.toml` when dependencies change, don't edit the two independently.
-- Folder layout: `src/ingestion`, `src/retrieval`, `src/generation`, `src/features`, `src/api` — keep new code in the matching subfolder rather than a flat `src/`.
+- Folder layout: `src/ingestion`, `src/retrieval`, `src/generation`, `src/features`, `src/api`, `src/utils` (shared/cross-cutting helpers, e.g. logging config) — keep new code in the matching subfolder rather than a flat `src/`.
+- Use Python's `logging` module (not bare `print`) for anything beyond a script's final human-readable output — call `configure_logging()` from `src/utils/logging_config.py` once at the top of each entry point's `main()`, then `logger = logging.getLogger(__name__)` per module. Log the meaningful state at each step (what was loaded, what was computed, what was stored/retrieved and its key values) so the data flow is visible when a script runs, not just when it fails.
 - Every retrieval/prompting change should be checked against `docs/eval-questions.md`, not eyeballed on one example.
 - Log evaluation runs with a date in `evals/ragas_runs/`; don't overwrite previous runs.
 - Record any nontrivial architectural choice (vector DB, chunking strategy, reranker, etc.) as a new entry in `docs/decisions.md` with a one-paragraph rationale.

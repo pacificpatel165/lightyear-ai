@@ -14,6 +14,14 @@ Dated notes: what you learned, what confused you, what you'd do differently. Wri
 
 ---
 
+### 2026-07-27 — Track S, Concept 6: naive top-k cosine retrieval (spike)
+**Did:** Wrote `src/retrieval/retriever.py` (embeds a query, asks Chroma for the top-k closest chunks, returns chunk id/doc id/text/distance) and `src/retrieval/spike_query.py` as a runnable entry point. Also introduced real logging: `src/utils/logging_config.py` as a shared setup, switched `chunker.py`, `spike_ingest.py`, `embedder.py`, `vector_store.py`, and `spike_index.py` from `print()` to `logging` with `INFO`-level messages at each step, per request to see real code flow and values instead of just final output.
+**Learned:** Structured logging turns "it ran" into "here's exactly what happened" — seeing the embedding dimension, chunk counts, and each hit's cosine distance logged in sequence makes the retrieval step's behavior legible in a way a single print of the final answer never would. Also formalized this as a standing convention (`docs/decisions.md`), not one-off spike scaffolding, since Track F (observability) builds on the same pattern later.
+**Confused by / open question:** none yet — pending your test run of `spike_query.py` against a couple of questions to confirm the right chunk actually comes back with the lowest distance.
+**Next:** Track S, Concept 7 — simple grounded prompt to Gemini Flash-Lite, producing a cited answer from the retrieved chunks.
+
+---
+
 ### 2026-07-27 — Track S, Concept 5: embed + store in Chroma (spike)
 **Did:** Wrote `src/retrieval/embedder.py` (local `sentence-transformers` wrapper, `all-MiniLM-L6-v2`), `src/retrieval/vector_store.py` (persistent Chroma collection wrapper, cosine similarity), and `src/retrieval/spike_index.py` tying chunking → embedding → storage together. Ran it: embedded and stored all 10 chunks successfully.
 **Learned:** Hit a real dependency bug, not a code bug — chromadb 0.5.5's telemetry code calls `posthog.capture()` with an old positional signature that posthog>=3.0 removed, so `uv`'s default resolution (posthog 7.x) broke it on every Chroma call. Disabling telemetry via `ANONYMIZED_TELEMETRY=False` didn't fully suppress it in this chromadb version — the client is constructed before the setting is checked. Fixed by pinning `posthog<3.0.0` (logged in `docs/decisions.md`), not by muting the symptom. Also learned `uv sync` alone doesn't put `.venv` on `PATH` — use `uv run python ...` or activate the venv explicitly, otherwise plain `python3` silently falls back to system Python with none of the project's dependencies installed.

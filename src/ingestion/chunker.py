@@ -9,6 +9,10 @@ chosen against docs/eval-questions.md, not eyeballed.
 
 from __future__ import annotations
 
+import logging
+
+logger = logging.getLogger(__name__)
+
 
 def chunk_text(text: str, chunk_size: int = 200, overlap: int = 0) -> list[str]:
     """
@@ -38,9 +42,14 @@ def chunk_documents(
     Chunk a list of {"id": ..., "text": ...} docs into
     {"doc_id": ..., "chunk_id": ..., "text": ...} records.
     """
+    logger.info(
+        "Chunking %d documents (chunk_size=%d, overlap=%d)",
+        len(docs), chunk_size, overlap,
+    )
     records = []
     for doc in docs:
         pieces = chunk_text(doc["text"], chunk_size=chunk_size, overlap=overlap)
+        logger.info("  %s (%d chars) -> %d chunk(s)", doc["id"], len(doc["text"]), len(pieces))
         for i, piece in enumerate(pieces):
             records.append(
                 {
@@ -49,4 +58,5 @@ def chunk_documents(
                     "text": piece.strip(),
                 }
             )
+    logger.info("Chunking complete: %d chunks total", len(records))
     return records

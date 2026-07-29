@@ -3,37 +3,38 @@ Minimal Gemini client wrapper (Track S, Concept 7).
 
 Crude on purpose: no retries, no rate-limit backoff, no streaming.
 
-Model name comes from .env (GENERATION_MODEL), not hardcoded — Google can
-and does deprecate model names for new API keys (gemini-2.5-flash-lite
-returned a 404 "no longer available to new users" during development; see
-docs/decisions.md). Reading it from .env means updating the model is a
-config change, not a code change.
+Model name and timeout come from .env (GEMINI_MODEL, REQUEST_TIMEOUT_SECONDS)
+with no hardcoded fallback in code — .env is the single source of truth, so
+there's no risk of a code constant silently drifting from what
+.env.example documents. Missing config fails loudly (see src/utils/env.py)
+instead of quietly falling back to a value that might already be stale —
+Google can and does deprecate model names for new API keys
+(gemini-2.5-flash-lite returned a 404 "no longer available to new users"
+during development), and free-tier quota varies a lot by model:
+gemini-2.5-flash's REAL limit was only 20 requests/day (confirmed via a
+live 429 error, not the 250/day originally researched), while
+gemini-3.5-flash-lite gets 500/day per the account dashboard. See
+docs/decisions.md. Groq is still the default generation provider
+(src/generation/llm_client.py) since its 14,400/day headroom beats even
+Gemini's best free-tier model; this module is called directly only when
+GENERATION_PROVIDER=gemini is set for a spot-check.
 
-Set SKIP_LLM_CALLS=true in .env while iterating on chunking/embedding/
-retrieval — anything upstream of generation — so you're not spending
-Gemini free-tier quota on runs where the LLM's actual output doesn't
-matter yet. Unset it (or set to false) when you actually need a real
-answer to check grounding/citations.
+The SKIP_LLM_CALLS quota guard lives in llm_client.py now, not here — call
+generate() via llm_client so both providers get it consistently.
 """
 
 from __future__ import annotations
 
 import logging
-import os
 
 import google.generativeai as genai
 from dotenv import load_dotenv
 
+from src.utils.env import require_env, require_env_float
+
 logger = logging.getLogger(__name__)
 
-_FALLBACK_MODEL = "gemini-2.5-flash"  # used only if GENERATION_MODEL isn't set in .env
 _configured = False
-
-load_dotenv()  # so SKIP_LLM_CALLS is visible even when generate() skips _ensure_configured()
-
-
-def _skip_llm_calls() -> bool:
-    return os.environ.get("SKIP_LLM_CALLS", "false").strip().lower() == "true"
 
 
 def _ensure_configured() -> None:
@@ -41,31 +42,22 @@ def _ensure_configured() -> None:
     if _configured:
         return
     load_dotenv()
-    api_key = os.environ.get("GEMINI_API_KEY")
-    if not api_key:
-        raise RuntimeError(
-            "GEMINI_API_KEY not set. Copy .env.example to .env and add your key "
-            "(https://aistudio.google.com/apikey)."
-        )
-    genai.configure(api_key=api_key)
+    genai.configure(api_key=require_env("GEMINI_API_KEY"))
     _configured = True
     logger.info("Gemini client configured.")
 
 
 def generate(prompt: str, model_name: str | None = None) -> str:
-    if _skip_llm_calls():
-        logger.warning(
-            "SKIP_LLM_CALLS=true — not calling Gemini, GEMINI_API_KEY not used. "
-            "Prompt was %d chars.", len(prompt),
-        )
-        return "[SKIP_LLM_CALLS=true] Gemini was not called. No real answer generated."
-
     _ensure_configured()
-    model_name = model_name or os.environ.get("GENERATION_MODEL", _FALLBACK_MODEL)
-    logger.info("Calling Gemini model %r (prompt: %d chars)...", model_name, len(prompt))
+    model_name = model_name or require_env("GEMINI_MODEL")
+    timeout = require_env_float("REQUEST_TIMEOUT_SECONDS")
+    logger.info(
+        "Calling Gemini model %r (prompt: %d chars, timeout=%.0fs)...",
+        model_name, len(prompt), timeout,
+    )
 
     model = genai.GenerativeModel(model_name)
-    response = model.generate_content(prompt)
+    response = model.generate_content(prompt, request_options={"timeout": timeout})
     text = response.text
 
     logger.info("Gemini responded: %d chars", len(text))

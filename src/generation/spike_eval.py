@@ -18,9 +18,10 @@ import datetime
 import logging
 from pathlib import Path
 
-from src.generation.gemini_client import generate
+from src.generation.llm_client import generate
 from src.generation.prompt import build_prompt
 from src.retrieval.retriever import retrieve
+from src.utils.env import require_env
 from src.utils.logging_config import configure_logging
 
 logger = logging.getLogger(__name__)
@@ -66,6 +67,13 @@ EVAL_QUESTIONS = [
 ]
 
 
+def _current_provider_and_model() -> tuple[str, str]:
+    """Reads which provider/model llm_client.generate() will actually use, from .env."""
+    provider = require_env("GENERATION_PROVIDER").strip().lower()
+    model = require_env("GROQ_MODEL") if provider == "groq" else require_env("GEMINI_MODEL")
+    return provider, model
+
+
 def _check(q: dict, top_chunk_id: str, answer: str) -> tuple[bool, str]:
     if q.get("expect_decline"):
         declined = "don't know" in answer.lower() or "do not know" in answer.lower()
@@ -80,6 +88,9 @@ def _check(q: dict, top_chunk_id: str, answer: str) -> tuple[bool, str]:
 
 def main() -> None:
     configure_logging()
+    provider, model = _current_provider_and_model()
+    logger.info("Running eval with provider=%s model=%s", provider, model)
+
     results = []
 
     for q in EVAL_QUESTIONS:
@@ -98,19 +109,23 @@ def main() -> None:
     passed_count = sum(r["passed"] for r in results)
     logger.info("Eval complete: %d/%d passed", passed_count, len(results))
 
-    _write_results_file(results, passed_count)
+    _write_results_file(results, passed_count, provider, model)
 
 
-def _write_results_file(results: list[dict], passed_count: int) -> None:
+def _write_results_file(results: list[dict], passed_count: int, provider: str, model: str) -> None:
     out_dir = Path("evals/ragas_runs")
     out_dir.mkdir(parents=True, exist_ok=True)
     stamp = datetime.datetime.now().strftime("%Y-%m-%d_%H%M%S")
-    out_path = out_dir / f"{stamp}_spike_eval.md"
+    # Provider in the filename too, so runs from different providers/models
+    # are easy to tell apart and compare at a glance in the directory listing.
+    out_path = out_dir / f"{stamp}_{provider}_spike_eval.md"
 
     lines = [
         f"# Spike eval run — {stamp}",
         "",
-        f"Result: {passed_count}/{len(results)} passed",
+        f"- **Provider:** {provider}",
+        f"- **Model:** {model}",
+        f"- **Result:** {passed_count}/{len(results)} passed",
         "",
         "| # | Question | Result | Detail | Top chunk | Answer |",
         "|---|----------|--------|--------|-----------|--------|",

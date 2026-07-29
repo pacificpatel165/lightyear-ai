@@ -1,12 +1,15 @@
 """
-Track S, Concept 4 — run this to see the naive ingestion step work.
+Track S, Concept 4 — historical spike artifact, kept for reference.
 
 Usage (from repo root):
     uv run python -m src.ingestion.spike_ingest
 
-This just loads the 5 sample docs, chunks them, and logs the result so
-you can see the flow. No test suite yet, by design (see docs/learning-plan.md,
-Track S, Concept 8) — that discipline starts in Track B.
+Still uses the spike's hardcoded SAMPLE_DOCS (superseded by
+src/ingestion/loader.py in Track B, Concept 10) — this script just
+demonstrates the original naive ingestion step. chunker.py itself has
+since been upgraded to real sentence-aware chunking (Concept 11), so the
+chunk boundaries shown here now look better than they did during Track S,
+even though the data source is still the old hardcoded list.
 """
 
 import logging
@@ -22,7 +25,7 @@ def main() -> None:
     configure_logging()
     logger.info("Loaded %d sample documents", len(SAMPLE_DOCS))
 
-    records = chunk_documents(SAMPLE_DOCS, chunk_size=200, overlap=0)
+    records = chunk_documents(SAMPLE_DOCS)
 
     for r in records:
         preview = r["text"][:60].replace("\n", " ")

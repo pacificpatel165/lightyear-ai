@@ -12,6 +12,30 @@ One entry per nontrivial architectural choice — what was decided and why. Keep
 
 ---
 
+### 2026-07-27 — .env as the only source of truth for model/provider/timeout config
+**Decision:** Removed all hardcoded fallback constants (`_FALLBACK_MODEL`, `_DEFAULT_MODEL`, `_DEFAULT_PROVIDER`, hardcoded `30`s timeout) from `gemini_client.py`, `groq_client.py`, and `llm_client.py`. Added `src/utils/env.py` (`require_env()`, `require_env_float()`) and `REQUEST_TIMEOUT_SECONDS` to `.env.example`. Missing config now raises a clear `RuntimeError` naming the missing variable, instead of silently falling back to a value that could disagree with `.env.example`.
+**Why:** Requested directly — noticed code still hardcoded model/provider defaults after they'd already been moved to `.env`. The risk is real, not hypothetical: this session already hit two separate "code assumed a value that turned out wrong" bugs (Flash-Lite 404, the 20 req/day quota). A hardcoded fallback constant is a second source of truth for the same setting `.env.example` documents; the two *will* drift eventually. Failing loudly when config is missing is more annoying short-term than silently guessing, but it surfaces the problem immediately at the call site instead of as a confusing downstream error.
+
+---
+
+### 2026-07-27 — Pin httpx below 0.28; add 30s request timeouts to both LLM clients
+**Decision:** Added `httpx<0.28` to dependencies. Also added an explicit 30-second request timeout to both `groq_client.py` (via `Groq(..., timeout=30.0)`) and `gemini_client.py` (via `request_options={"timeout": 30}` on `generate_content`).
+**Why:** Groq client construction crashed with `TypeError: Client.__init__() got an unexpected keyword argument 'proxies'` — same shape as the earlier posthog bug: `groq==0.11.0` passes `proxies=` to `httpx.Client`, and httpx 0.28 removed that argument. `uv` had resolved a too-new httpx. Pinned the incompatible dependency rather than chasing the symptom, consistent with the posthog fix. Separately, a Gemini call appeared to hang with no response for an extended period — neither client had a timeout configured, so a slow/stuck request could block indefinitely with no feedback. A bounded timeout turns "stuck forever" into "fails after 30s," which is far less disruptive to the dev loop.
+
+---
+
+### 2026-07-27 — Upgrade Gemini fallback model to gemini-3.5-flash-lite
+**Decision:** Gemini's model env var changed default to `gemini-3.5-flash-lite` (was `gemini-2.5-flash`), and was renamed from `GENERATION_MODEL` to `GEMINI_MODEL` — matching `GROQ_MODEL`'s naming, since each provider now has its own model-override variable (`GENERATION_PROVIDER` remains the top-level switch between them). Groq remains the default `GENERATION_PROVIDER` — this only changes what Gemini falls back to when explicitly selected.
+**Why:** Account dashboard shows `gemini-3.5-flash-lite` at 500 requests/day, 15 RPM, 250K TPM — a real improvement over `gemini-2.5-flash`'s confirmed 20/day. Still well under Groq's 14,400/day, so it doesn't change the default provider choice, but it makes Gemini usable for more than rare spot-checks if ever needed (e.g. comparing answer quality between providers). Model string confirmed as `gemini-3.5-flash-lite` via Google's own docs before wiring it in, avoiding a repeat of the flash-lite-2.5 404 mistake.
+
+---
+
+### 2026-07-27 — Switch default generation provider from Gemini to Groq
+**Decision:** `src/generation/llm_client.py` is now the entry point for generation, dispatching to a provider chosen by `GENERATION_PROVIDER` in `.env` (default: `groq`, model `llama-3.1-8b-instant`). Gemini (`gemini_client.py`) stays fully working but is no longer the default — reachable by setting `GENERATION_PROVIDER=gemini` for occasional spot-checks.
+**Why:** Hit a real `429 ResourceExhausted` from Gemini during normal Track B testing. The error body is authoritative and says `quota_value: 20`, `GenerateRequestsPerDayPerProjectPerModel-FreeTier` for `gemini-2.5-flash` — the actual free-tier limit is **20 requests/day**, not the 250/day figure researched and logged in the entry below (blog research vs. a live API error; trust the error). At 20/day, Gemini can't support an iterative dev loop at all — `spike_eval.py` alone uses 6 calls, 30% of the daily budget in one run. Groq's `llama-3.1-8b-instant` free tier is 14,400 requests/day (30 RPM), which comfortably supports iteration. Third-party research on free-tier limits should be treated as a starting estimate, not ground truth — the actual quota only became known by hitting it.
+
+---
+
 ### 2026-07-27 — Switch default Gemini model from Flash-Lite to Flash
 **Decision:** Default `GENERATION_MODEL` is now `gemini-2.5-flash`, read from `.env` at call time instead of hardcoded in code. The earlier "Free-tier stack for v1" decision (2026-07-26) chose Flash-Lite specifically for its higher free-tier quota (15 RPM/1,000 req per day) — that reasoning is now superseded for new API keys.
 **Why:** `gemini-2.5-flash-lite` returned `404 This model ... is no longer available to new users` when actually called — Google restricted it to existing users only sometime after the original decision was made. Flash is the working fallback, but has a lower free-tier quota (10 RPM/250 req per day per public docs at the time of the original decision) than what Flash-Lite offered, so quota discipline (Concept 5-era logging, caching repeated calls, not burning quota on routine test runs) matters more now than originally planned. Worth rechecking Google's current free-tier rate limits periodically — these change without notice, as already noted in the original roadmap research.

@@ -4,14 +4,16 @@ Track S, Concept 7 — the full spike loop: retrieve, then generate.
 Usage (run src.retrieval.spike_index first if you haven't):
     uv run python -m src.generation.spike_generate "How far is Proxima Centauri from Earth?"
 
-If no question is given, a default example question is used. Requires
-GEMINI_API_KEY in .env (see .env.example).
+If no question is given, a default example question is used. Uses whichever
+provider GENERATION_PROVIDER selects in .env (default: Groq — see
+src/generation/llm_client.py for why), so needs GROQ_API_KEY by default,
+or GEMINI_API_KEY if you switch the provider to "gemini".
 """
 
 import logging
 import sys
 
-from src.generation.gemini_client import generate
+from src.generation.llm_client import generate
 from src.generation.prompt import build_prompt
 from src.retrieval.retriever import retrieve
 from src.utils.logging_config import configure_logging

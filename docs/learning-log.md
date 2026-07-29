@@ -14,6 +14,14 @@ Dated notes: what you learned, what confused you, what you'd do differently. Wri
 
 ---
 
+### 2026-07-27 — Track B, Concept 10: real document loading & cleaning
+**Did:** Moved the 5 spike snippets out of hardcoded Python (`sample_data.py`) into real files (`data/raw/*.txt`), and wrote `src/ingestion/loader.py` — reads all `.txt` files in `data/raw/`, cleans whitespace/line-endings, returns `{"id", "text", "source_path"}` per doc. Ran it: 5 files loaded and cleaned correctly.
+**Learned:** Caught a `.gitignore` mistake from the original scaffold — it blanket-ignored everything under `data/raw/`, which is right for large scraped datasets but wrong here, since these 5 small original `.txt` files are fixtures the whole pipeline depends on and need to be committed. Fixed to ignore `data/raw/*` except `.txt` files specifically. Also logged the files in `data/licenses.md` as original content (not copied from anywhere), setting the pattern for when real sourced content (Wikipedia, NASA) gets added later.
+**Confused by / open question:** none — clean run.
+**Next:** Track B, Concept 11 — real chunking strategy, replacing the spike's fixed-size chunker that cuts mid-word.
+
+---
+
 ### 2026-07-27 — Track S checkpoint (Concept 9): spike complete
 **Did:** Closed out the spike. Full architecture from Concept 2 is real and working end to end — ingestion → chunk → embed → store → retrieve → generate → cited answer — verified against all 6 eval questions (5/5 correct + 1/1 correct decline). Track S is done: Concepts 3-9 all learned, designed, coded, checked, logged, and committed.
 **Learned (the honest punch list for Track B onward, derived from what actually happened, not guessed in advance):** Chunking is fixed-size and cuts mid-word — no real chunking-strategy decision was made yet (Track B, Concept 11). Retrieval is pure vector similarity with no hybrid search, never stress-tested past 5 hand-picked snippets (Track C, Concepts 17-21). Generation's citation format isn't validated — nothing checks the cited chunk id is real, no multi-turn memory (Track D, Concepts 23-26). And there is no formal automated test coverage anywhere yet — `spike_eval.py` is convenience tooling, not a safety net; a regression tomorrow wouldn't be caught automatically.

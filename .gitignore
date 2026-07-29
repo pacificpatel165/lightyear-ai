@@ -21,10 +21,16 @@ env/
 
 # --- Vector store / local data caches ---
 chroma_db/
+
+# --- Raw data: small, original .txt fixtures are committed (the corpus IS
+# the project); large/derived formats (PDFs, scraped dumps) stay ignored ---
 *.sqlite3
 data/raw/*
-data/processed/*
 !data/raw/.gitkeep
+!data/raw/*.txt
+
+# --- Processed data is always derived/regeneratable — never committed ---
+data/processed/*
 !data/processed/.gitkeep
 
 # --- Model caches ---

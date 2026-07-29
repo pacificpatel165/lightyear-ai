@@ -13,7 +13,7 @@ Early development. See `docs/eval-questions.md` for the target questions this sy
 - **Language:** Python 3.11+
 - **Embeddings:** sentence-transformers (local, CPU)
 - **Vector store:** Chroma (dev) / Qdrant Cloud free tier (hosted demo)
-- **Generation:** Google Gemini API free tier (Flash-Lite), with Groq as backup
+- **Generation:** Google Gemini API free tier (`gemini-2.5-flash`, configurable via `.env`), with Groq as backup
 - **Backend:** FastAPI
 - **Evaluation:** RAGAS
 - **Frontend:** Streamlit / Gradio (planned)

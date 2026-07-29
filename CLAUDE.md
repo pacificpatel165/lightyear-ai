@@ -14,7 +14,7 @@ Full roadmap: `docs/architecture.md`. Current phase and priorities: see `docs/de
 
 ## Hard constraints
 
-- **Budget: $0/month.** Do not introduce paid services or SDKs that require a credit card without flagging it first. Default stack: local sentence-transformers embeddings, Chroma (dev) or Qdrant Cloud free tier, Google Gemini API free tier (**Flash-Lite model**, not Pro — Pro's free quota is only 5 RPM/100 req per day), Groq as backup, RAGAS for eval, FastAPI, Render free tier for any hosted demo.
+- **Budget: $0/month.** Do not introduce paid services or SDKs that require a credit card without flagging it first. Default stack: local sentence-transformers embeddings, Chroma (dev) or Qdrant Cloud free tier, Google Gemini API free tier (**gemini-2.5-flash**, read from `.env`'s `GENERATION_MODEL` — Flash-Lite was originally preferred for its higher quota but returns a 404 for new API keys as of 2026-07-27, see `docs/decisions.md`; Pro's free quota is only 5 RPM/100 req per day, avoid it), Groq as backup, RAGAS for eval, FastAPI, Render free tier for any hosted demo.
 - **Hardware: CPU-only.** Dev laptop has no usable GPU (integrated Radeon, ~512MB). Any local model work must run acceptably on CPU with 24GB RAM — don't suggest local 7B+ models expecting good speed; 1-3B models via Ollama are the ceiling for local generation.
 - **Don't call the Claude API from application code.** Claude is used to build this project (via Claude Code / Cowork), not as the in-app generation model — that's Gemini/Groq/local models, to keep runtime cost at $0.
 
@@ -27,6 +27,7 @@ Full roadmap: `docs/architecture.md`. Current phase and priorities: see `docs/de
 - Log evaluation runs with a date in `evals/ragas_runs/`; don't overwrite previous runs.
 - Record any nontrivial architectural choice (vector DB, chunking strategy, reranker, etc.) as a new entry in `docs/decisions.md` with a one-paragraph rationale.
 - Testing: add a `tests/test_<module>.py` unit test alongside every new pipeline module (not just at the end) — RAG bugs are usually silent (wrong retrieval), not crashes, so untested retrieval/generation code is effectively unverified. Add integration tests for full ask/answer flows against a small fixture corpus, with the LLM mocked so `pytest` never burns live API quota. Run `pytest` before considering a change done.
+- Manual runs (outside pytest): set `SKIP_LLM_CALLS=true` in `.env` while iterating on chunking/embedding/retrieval so those runs don't call Gemini — `src/generation/gemini_client.py` returns a clearly-labeled stub instead. Only unset it when you actually need to see a real generated answer.
 
 ## When helping with this repo
 

@@ -12,6 +12,12 @@ One entry per nontrivial architectural choice — what was decided and why. Keep
 
 ---
 
+### 2026-07-30 — Scope-suppress chromadb's internal deprecation warnings in pytest
+**Decision:** Added `filterwarnings = ["ignore::DeprecationWarning:chromadb"]` to `[tool.pytest.ini_options]` in `pyproject.toml`, rather than suppressing warnings project-wide.
+**Why:** Running the new integration test on Python 3.14 surfaced ~113 `DeprecationWarning`s, all originating inside `chromadb==0.5.5`'s own dependencies — an `asyncio.iscoroutinefunction` compat shim in its OpenTelemetry code (deprecated in 3.14, slated for removal in 3.16) and a Pydantic v2.11 attribute-access pattern in `chromadb/types.py`. Neither is fixable in our own code since chromadb is pinned to 0.5.5 (for the earlier posthog telemetry fix). Scoping the ignore rule to `module: chromadb` keeps real warnings from our own code visible while silencing this specific, known, non-actionable noise. Worth revisiting if chromadb is ever upgraded, and definitely before Python 3.16 actually removes `asyncio.iscoroutinefunction` — if chromadb hasn't updated by then, this becomes a real break, not just a warning.
+
+---
+
 ### 2026-07-27 — .env as the only source of truth for model/provider/timeout config
 **Decision:** Removed all hardcoded fallback constants (`_FALLBACK_MODEL`, `_DEFAULT_MODEL`, `_DEFAULT_PROVIDER`, hardcoded `30`s timeout) from `gemini_client.py`, `groq_client.py`, and `llm_client.py`. Added `src/utils/env.py` (`require_env()`, `require_env_float()`) and `REQUEST_TIMEOUT_SECONDS` to `.env.example`. Missing config now raises a clear `RuntimeError` naming the missing variable, instead of silently falling back to a value that could disagree with `.env.example`.
 **Why:** Requested directly — noticed code still hardcoded model/provider defaults after they'd already been moved to `.env`. The risk is real, not hypothetical: this session already hit two separate "code assumed a value that turned out wrong" bugs (Flash-Lite 404, the 20 req/day quota). A hardcoded fallback constant is a second source of truth for the same setting `.env.example` documents; the two *will* drift eventually. Failing loudly when config is missing is more annoying short-term than silently guessing, but it surfaces the problem immediately at the call site instead of as a confusing downstream error.

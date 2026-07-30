@@ -38,6 +38,16 @@ packages = ["src"]
 testpaths = ["tests"]
 python_files = "test_*.py"
 addopts = "-v"
+# chromadb==0.5.5 (pinned for the posthog telemetry fix, see docs/decisions.md)
+# predates Python 3.14/Pydantic 2.11 and trips their deprecation warnings
+# internally (asyncio.iscoroutinefunction, Pydantic's model_fields access) -
+# not something we can fix in our own code. Scoped narrowly to warnings
+# originating from chromadb itself, so real warnings from our own code still
+# show up. Revisit if chromadb is ever upgraded past 0.5.5, or before Python
+# 3.16 actually removes asyncio.iscoroutinefunction.
+filterwarnings = [
+    "ignore::DeprecationWarning:chromadb",
+]
 
 # --- ruff (lint/format) ---
 [tool.ruff]

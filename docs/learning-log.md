@@ -14,6 +14,14 @@ Dated notes: what you learned, what confused you, what you'd do differently. Wri
 
 ---
 
+### 2026-07-30 — Track B, Concept 13: embeddings deep-dive
+**Did:** Learn-only concept, no new code — deepened understanding of what `embedder.py` (built back in the Track S spike) is actually doing. Covered: how `sentence-transformers` (all-MiniLM-L6-v2) turns text into a 384-dim vector via a small transformer + mean pooling over token vectors; where the "meaning" comes from (pretrained on 1B+ sentence pairs with a contrastive objective — pull similar pairs together, push dissimilar ones apart — not trained on this project's astronomy text at all); and why this specific model fits the $0/CPU-only constraint (small, fast on CPU, no per-call API cost, good enough for a 5-document corpus even though a bigger/paid model would edge it out on raw quality).
+**Learned:** Sentence embeddings are a different technique from older word embeddings (word2vec/GloVe), which output one fixed vector per individual word. `sentence-transformers` embeds a whole sequence at once — in this project, a whole ~400-char chunk of several sentences, never a single word — so surrounding context disambiguates meaning (e.g. "Mars" alone is ambiguous, "Mars is the fourth planet from the Sun" isn't) before it collapses into one vector via mean pooling. This maps directly to existing code: `chunk_documents()` groups multiple whole sentences per chunk, and `embed_texts()` is called on each entire chunk string, never per-word.
+**Confused by / open question:** none.
+**Next:** Track B, Concept 14 — vector stores: what Chroma is actually doing under the hood with these vectors.
+
+---
+
 ### 2026-07-30 — Track B, Concept 12: unit tests for the chunker
 **Did:** Wrote `tests/test_chunker.py` — the first real pytest suite in the project (13 tests), covering `split_sentences` (basic splitting, empty input, no terminal punctuation, `?`/`!` handling), `chunk_text` (never cuts mid-sentence, respects the char budget, overlap correctly repeats the last sentence into the next chunk, no duplication when overlap is off, an oversized single sentence still comes back whole rather than being cut), and `chunk_documents` (doc_id/chunk_id wiring, sequential chunk ids across a long document). All 13 passed on the first real run.
 **Learned:** `uv sync` only installs the main `dependencies` list, not `[project.optional-dependencies]` extras — `pytest` is under the `dev` extra, so it wasn't actually installed yet even though it's in `pyproject.toml`. Needed `uv sync --extra dev` to pull it in. Also reinforced a testing habit: for a boundary-heavy function like the chunker, property-based assertions (e.g. "every sentence in every chunk existed in the original text," "the last sentence of chunk N equals the first sentence of chunk N+1") catch more real bugs than hardcoding one exact expected output list, since they hold regardless of the precise character math.

@@ -14,6 +14,14 @@ Dated notes: what you learned, what confused you, what you'd do differently. Wri
 
 ---
 
+### 2026-07-30 — Track C, Concept 18: test that a known query retrieves the expected chunk
+**Did:** Wrote `tests/test_retrieval.py` — formalizes `docs/eval-questions.md` for the retrieval layer alone (no LLM call, no generation cost). 6 tests: 5 parametrized cases running each known astronomy question through the real `retriever.retrieve()` and asserting the correct source document comes back as the top hit, plus one test confirming hits are sorted by ascending distance. Uses a module-scoped fixture that ingests the real fixture corpus once and reuses it across all 5 questions (re-embedding per question would be needlessly slow), isolated from the real `chroma_db/` via manual save/restore of `vector_store`'s DB path/collection name in a try/finally, since pytest's `monkeypatch` fixture is function-scoped only and can't be used at module scope. All 6 passed (25.55s, dominated by real embedding calls).
+**Learned:** `@pytest.mark.parametrize("name1,name2", LIST_OF_TUPLES)` unpacks each tuple positionally into the named parameters, running the test once per tuple — pytest auto-generates a readable test ID per case from the parameter values (e.g. `test_...[How far is Proxima Centauri...-proxima-centauri]`), so a single failing case is immediately identifiable instead of one test covering all 5 silently. Also: `print()` inside a test is captured and hidden by default unless the test fails or you pass `-s`; since `retriever.py` already logs distances properly via `logging` (not `print`), the better way to see them during a passing run is `--log-cli-level=INFO` rather than adding throwaway prints.
+**Confused by / open question:** none.
+**Next:** Track C, Concept 19 — hybrid search: why vector-only search misses exact terms, BM25 fusion, replacing the spike's naive retriever.
+
+---
+
 ### 2026-07-30 — Track C, Concept 17: similarity search / top-k retrieval theory
 **Did:** Learn-only concept, no new code — formalized what `retriever.py` (built in the Track S spike) has been doing all along: embed the query, ask Chroma's HNSW index for the `top_k` closest chunks by cosine distance, rather than brute-force scanning. Confirmed the design choice of `k=3` as a deliberate tradeoff (too small risks missing a fact split across neighboring chunks; too large dilutes the grounded prompt and costs more tokens), not an arbitrary default.
 **Learned:** Cosine *distance* (what Chroma reports, via `hnsw:space="cosine"`) and cosine *similarity* (what this session's hand-computed dot-product walkthroughs produced) are simply inverses: `cosine_distance = 1 - cosine_similarity`. Distance 0.0 means identical direction/meaning (similarity 1.0); distance grows as vectors diverge. Easy to misread if you assume "distance" behaves like "similarity" (bigger = better) - it's the opposite.

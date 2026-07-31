@@ -76,4 +76,4 @@ def test_full_pipeline_round_trips_through_an_isolated_vector_store(tmp_path, mo
     result = collection.query(query_embeddings=[embeddings[0]], n_results=1)
     assert result["ids"][0][0] == probe["chunk_id"]
 
-    # vector_store.reset_collection()
+    vector_store.reset_collection()

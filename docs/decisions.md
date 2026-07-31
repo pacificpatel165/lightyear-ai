@@ -12,6 +12,18 @@ One entry per nontrivial architectural choice — what was decided and why. Keep
 
 ---
 
+### 2026-07-30 — BM25 tokenizer must strip punctuation
+**Decision:** `bm25_index.py`'s `_tokenize()` switched from `text.lower().split()` to `re.findall(r"[a-z0-9]+", text.lower())`.
+**Why:** Found via a real failing test, not inspection - `test_hybrid_retrieve_returns_expected_doc_as_top_hit["What type of star is the Sun?"-"the-sun"]` returned `proxima-centauri` instead. Logging the actual candidate rankings (per `CLAUDE.md`'s "look at the actual retrieved chunks, not just the final answer") showed BM25 ranked `the-sun` third, behind `proxima-centauri` and `light-year`. Root cause: whitespace-only tokenization left the query's `"Sun?"` with its trailing `?` attached, so it never matched any document's `"sun."`/`"sun,"` token - the single most discriminating word in the question was silently dropped from BM25 scoring entirely, leaving generic overlapping words (`"star"`, `"the"`, `"is"`) to accidentally favor a different chunk. Stripping punctuation via regex fixed it. Secondary contributing factor, not fixed: `_RRF_K = 60` is tuned for realistic corpus sizes and is nearly rank-insensitive across only 5 candidates, so a corrupted BM25 ranking was enough to flip the fused winner on a razor-thin score gap - worth revisiting if `_RRF_K` should scale with corpus size once real content is added.
+
+---
+
+### 2026-07-30 — Hybrid retrieval via Reciprocal Rank Fusion (RRF), not weighted score blending
+**Decision:** Added `src/retrieval/bm25_index.py` (BM25 lexical ranking via `rank-bm25`, rebuilt fresh from the Chroma collection on every call) and `hybrid_retrieve()` in `retriever.py`, fusing BM25 and vector-search rankings via RRF (`score = sum of 1/(60 + rank)` across whichever ranking(s) a chunk appears in). The original pure-vector `retrieve()` is left untouched, still used by `test_retrieval.py`; Concept 21 will run both against the full `docs/eval-questions.md` sweep to decide whether hybrid becomes the default for `spike_generate.py`/`spike_eval.py`.
+**Why:** Cosine distance (bounded 0-2) and BM25 scores (unbounded, corpus-dependent) aren't on comparable scales, so directly blending raw scores would require normalization that's fiddly and would need re-tuning if the corpus changes. RRF only uses each method's rank position, not its raw score, so there's nothing to calibrate - a chunk that ranks well in either method (or both) rises to the top. Rebuilding the BM25 index fresh per call (rather than caching/persisting it) is an intentional simplicity tradeoff for a 5-document corpus; would need caching or a persisted index at real scale.
+
+---
+
 ### 2026-07-30 — Scope-suppress chromadb's internal deprecation warnings in pytest
 **Decision:** Added `filterwarnings = ["ignore::DeprecationWarning:chromadb"]` to `[tool.pytest.ini_options]` in `pyproject.toml`, rather than suppressing warnings project-wide.
 **Why:** Running the new integration test on Python 3.14 surfaced ~113 `DeprecationWarning`s, all originating inside `chromadb==0.5.5`'s own dependencies — an `asyncio.iscoroutinefunction` compat shim in its OpenTelemetry code (deprecated in 3.14, slated for removal in 3.16) and a Pydantic v2.11 attribute-access pattern in `chromadb/types.py`. Neither is fixable in our own code since chromadb is pinned to 0.5.5 (for the earlier posthog telemetry fix). Scoping the ignore rule to `module: chromadb` keeps real warnings from our own code visible while silencing this specific, known, non-actionable noise. Worth revisiting if chromadb is ever upgraded, and definitely before Python 3.16 actually removes `asyncio.iscoroutinefunction` — if chromadb hasn't updated by then, this becomes a real break, not just a warning.

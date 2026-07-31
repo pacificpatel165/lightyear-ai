@@ -8,23 +8,16 @@ generation cost): does retriever.retrieve() actually surface the correct
 source document for a real astronomy question, using the real embedding
 model and the real fixture corpus.
 
-Isolated from the real chroma_db/ the same way as the ingestion integration
-test - but scoped to the whole module (ingest once, reuse across every
-question) rather than per-test, since re-embedding all 5 fixture docs for
-each of 5 questions would be needlessly slow. pytest's `monkeypatch` fixture
-is function-scoped only, so at module scope this does the same
-save-original / set-temp / restore-in-finally by hand that monkeypatch does
-for you automatically at function scope.
+Isolated from the real chroma_db/ via the shared `populated_test_collection`
+fixture in tests/conftest.py (ingests the fixture corpus once per module,
+into a throwaway Chroma collection).
 """
 
 from __future__ import annotations
 
 import pytest
 
-from src.ingestion.chunker import chunk_documents
-from src.ingestion.loader import load_documents
-from src.retrieval import retriever, vector_store
-from src.retrieval.embedder import embed_texts
+from src.retrieval import retriever
 
 # Mirrors docs/eval-questions.md - known question -> expected source document.
 KNOWN_QUERIES = [
@@ -34,28 +27,6 @@ KNOWN_QUERIES = [
     ("What causes the Moon's phases?", "moon-phases"),
     ("How long is a day on Mars compared to Earth?", "mars-basics"),
 ]
-
-
-@pytest.fixture(scope="module")
-def populated_test_collection(tmp_path_factory):
-    """Ingests the real fixture corpus into an isolated, throwaway collection."""
-    original_db_path = vector_store._DB_PATH
-    original_collection_name = vector_store._COLLECTION_NAME
-
-    tmp_dir = tmp_path_factory.mktemp("retrieval_test_db")
-    vector_store._DB_PATH = str(tmp_dir)
-    vector_store._COLLECTION_NAME = "test_retrieval_collection"
-
-    try:
-        docs = load_documents("data/raw")
-        records = chunk_documents(docs)
-        embeddings = embed_texts([r["text"] for r in records])
-        collection = vector_store.get_collection()
-        vector_store.add_chunks(collection, records, embeddings)
-        yield collection
-    finally:
-        vector_store._DB_PATH = original_db_path
-        vector_store._COLLECTION_NAME = original_collection_name
 
 
 @pytest.mark.parametrize("question,expected_doc_id", KNOWN_QUERIES)

@@ -20,7 +20,7 @@ from pathlib import Path
 
 from src.generation.llm_client import generate
 from src.generation.prompt import build_prompt
-from src.retrieval.retriever import retrieve
+from src.retrieval.retriever import retrieve_configured
 from src.utils.env import require_env
 from src.utils.logging_config import configure_logging
 
@@ -94,7 +94,7 @@ def main() -> None:
     results = []
 
     for q in EVAL_QUESTIONS:
-        chunks = retrieve(q["question"], top_k=3)
+        chunks = retrieve_configured(q["question"], top_k=3)
         top_chunk_id = chunks[0]["chunk_id"] if chunks else ""
 
         prompt = build_prompt(q["question"], chunks)

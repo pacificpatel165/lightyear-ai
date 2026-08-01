@@ -6,9 +6,11 @@ pure vector similarity only, kept as-is (still covered by
 tests/test_retrieval.py). hybrid_retrieve() is the Track C, Concept 19
 addition: fuses that same vector search with BM25 lexical search, so an
 exact term/number a chunk contains (which vector similarity can blur) has a
-second path to surface it. Concept 21 runs both against the full
-docs/eval-questions.md sweep to decide whether hybrid becomes the default
-used by spike_generate.py/spike_eval.py.
+second path to surface it. retrieve_reranked() is the Concept 20 addition:
+casts a wider hybrid_retrieve() net, then re-scores that candidate set with
+a cross-encoder for final precision ordering. Concept 21 runs all three
+against the full docs/eval-questions.md sweep to decide the default used by
+spike_generate.py/spike_eval.py.
 """
 
 from __future__ import annotations
@@ -17,7 +19,9 @@ import logging
 
 from src.retrieval.bm25_index import bm25_rank
 from src.retrieval.embedder import embed_texts
+from src.retrieval.reranker import rerank
 from src.retrieval.vector_store import get_collection
+from src.utils.env import require_env
 
 logger = logging.getLogger(__name__)
 
@@ -123,3 +127,39 @@ def hybrid_retrieve(query: str, top_k: int = 3, candidate_n: int = 10) -> list[d
         )
 
     return hits
+
+
+def retrieve_reranked(query: str, top_k: int = 3, candidate_pool: int = 10) -> list[dict]:
+    """
+    Full retrieval pipeline: hybrid_retrieve() casts a wide net
+    (candidate_pool chunks via fused vector+BM25 ranking), then the
+    cross-encoder reranker re-scores just those candidates for final
+    precision ordering. retrieve()/hybrid_retrieve() remain available
+    directly for comparison and their own tests.
+    """
+    candidates = hybrid_retrieve(query, top_k=candidate_pool, candidate_n=candidate_pool)
+    return rerank(query, candidates, top_k=top_k)
+
+
+def retrieve_configured(query: str, top_k: int = 3) -> list[dict]:
+    """
+    Reads RETRIEVAL_STRATEGY from .env ("vector" | "hybrid" | "reranked")
+    and dispatches to the matching function above - the single entry point
+    downstream code (spike_generate.py, spike_eval.py, the future API)
+    should call, mirroring llm_client.generate()'s provider-dispatch
+    pattern. See src/retrieval/retrieval_benchmark.py for measuring which
+    strategy is actually worth its cost, and docs/decisions.md for why this
+    is a single switch rather than independent per-feature flags.
+    """
+    strategy = require_env("RETRIEVAL_STRATEGY").strip().lower()
+    logger.info("Retrieval strategy (from .env): %s", strategy)
+
+    if strategy == "vector":
+        return retrieve(query, top_k=top_k)
+    if strategy == "hybrid":
+        return hybrid_retrieve(query, top_k=top_k)
+    if strategy == "reranked":
+        return retrieve_reranked(query, top_k=top_k)
+    raise ValueError(
+        f"Unknown RETRIEVAL_STRATEGY: {strategy!r} (expected 'vector', 'hybrid', or 'reranked')"
+    )

@@ -41,6 +41,8 @@ data/processed/*
 # --- Evaluation outputs (keep structure, not every run's raw output) ---
 evals/ragas_runs/*
 !evals/ragas_runs/.gitkeep
+evals/retrieval_runs/*
+!evals/retrieval_runs/.gitkeep
 
 # --- OS/editor ---
 .DS_Store

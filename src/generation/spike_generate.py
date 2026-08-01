@@ -15,7 +15,7 @@ import sys
 
 from src.generation.llm_client import generate
 from src.generation.prompt import build_prompt
-from src.retrieval.retriever import retrieve
+from src.retrieval.retriever import retrieve_configured
 from src.utils.logging_config import configure_logging
 
 logger = logging.getLogger(__name__)
@@ -27,7 +27,7 @@ def main() -> None:
     configure_logging()
     question = " ".join(sys.argv[1:]) or DEFAULT_QUESTION
 
-    chunks = retrieve(question, top_k=3)
+    chunks = retrieve_configured(question, top_k=3)
     prompt = build_prompt(question, chunks)
     answer = generate(prompt)
 

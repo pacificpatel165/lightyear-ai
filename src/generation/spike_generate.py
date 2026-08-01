@@ -14,7 +14,7 @@ import logging
 import sys
 
 from src.generation.llm_client import generate
-from src.generation.prompt import build_prompt
+from src.generation.prompt import NO_CONTEXT_MESSAGE, build_prompt, validate_citations
 from src.retrieval.retriever import retrieve_configured
 from src.utils.logging_config import configure_logging
 
@@ -28,8 +28,16 @@ def main() -> None:
     question = " ".join(sys.argv[1:]) or DEFAULT_QUESTION
 
     chunks = retrieve_configured(question, top_k=3)
-    prompt = build_prompt(question, chunks)
-    answer = generate(prompt)
+
+    if not chunks:
+        logger.info("No chunks retrieved - skipping the LLM call entirely (Concept 23).")
+        answer = NO_CONTEXT_MESSAGE
+    else:
+        prompt = build_prompt(question, chunks)
+        answer = generate(prompt)
+        hallucinated = validate_citations(answer, chunks)
+        if hallucinated:
+            logger.warning("Answer cited unknown chunk id(s): %s", hallucinated)
 
     print(f"\nQuestion: {question}\n")
     print(f"Answer:\n{answer}")

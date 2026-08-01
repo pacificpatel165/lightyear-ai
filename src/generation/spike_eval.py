@@ -19,7 +19,7 @@ import logging
 from pathlib import Path
 
 from src.generation.llm_client import generate
-from src.generation.prompt import build_prompt
+from src.generation.prompt import NO_CONTEXT_MESSAGE, build_prompt, validate_citations
 from src.retrieval.retriever import retrieve_configured
 from src.utils.env import require_env
 from src.utils.logging_config import configure_logging
@@ -74,16 +74,19 @@ def _current_provider_and_model() -> tuple[str, str]:
     return provider, model
 
 
-def _check(q: dict, top_chunk_id: str, answer: str) -> tuple[bool, str]:
+def _check(q: dict, top_chunk_id: str, answer: str, hallucinated_citations: list[str]) -> tuple[bool, str]:
+    citation_ok = not hallucinated_citations
+    citation_note = "" if citation_ok else f" | citations=BAD {hallucinated_citations}"
+
     if q.get("expect_decline"):
         declined = "don't know" in answer.lower() or "do not know" in answer.lower()
         detail = "declined as expected" if declined else "did NOT decline — possible hallucination"
-        return declined, detail
+        return (declined and citation_ok), detail + citation_note
 
     chunk_ok = top_chunk_id.startswith(q["expect_chunk_prefix"])
     keyword_ok = q["expect_keyword"].lower() in answer.lower()
     detail = f"chunk={'ok' if chunk_ok else 'WRONG'} keyword={'ok' if keyword_ok else 'MISSING'}"
-    return (chunk_ok and keyword_ok), detail
+    return (chunk_ok and keyword_ok and citation_ok), detail + citation_note
 
 
 def main() -> None:
@@ -97,10 +100,16 @@ def main() -> None:
         chunks = retrieve_configured(q["question"], top_k=3)
         top_chunk_id = chunks[0]["chunk_id"] if chunks else ""
 
-        prompt = build_prompt(q["question"], chunks)
-        answer = generate(prompt)
+        if not chunks:
+            logger.info("No chunks retrieved for #%d - skipping the LLM call (Concept 23).", q["id"])
+            answer = NO_CONTEXT_MESSAGE
+            hallucinated = []
+        else:
+            prompt = build_prompt(q["question"], chunks)
+            answer = generate(prompt)
+            hallucinated = validate_citations(answer, chunks)
 
-        passed, detail = _check(q, top_chunk_id, answer)
+        passed, detail = _check(q, top_chunk_id, answer, hallucinated)
         results.append(
             {**q, "top_chunk_id": top_chunk_id, "answer": answer, "passed": passed, "detail": detail}
         )

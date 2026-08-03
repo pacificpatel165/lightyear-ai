@@ -30,30 +30,49 @@ _CITATION_RE = re.compile(r"\[([\w\-]+)\]")
 NO_CONTEXT_MESSAGE = "I don't know — no relevant information was found for this question."
 
 
-def build_prompt(question: str, chunks: list[dict]) -> str:
+def build_prompt(question: str, chunks: list[dict], history_text: str = "") -> str:
     """
     chunks: the list of hits from a retriever function in
     src.retrieval.retriever, i.e. [{"chunk_id", "doc_id", "text", ...}, ...].
     Callers should check for an empty `chunks` list themselves and use
     NO_CONTEXT_MESSAGE instead of calling build_prompt()/generate() at all.
+
+    history_text: optional, from src.generation.session.format_history_for_prompt()
+    (Track D, Concept 25) - recent conversation turns so multi-turn follow-ups
+    read coherently. Default "" preserves the original single-shot prompt
+    exactly, so existing callers/tests are unaffected.
     """
     known_ids = ", ".join(c["chunk_id"] for c in chunks) or "(none)"
     context = "\n\n".join(f"[{c['chunk_id']}] {c['text']}" for c in chunks)
+    history_block = (
+        f"Conversation so far:\n{history_text}\n\n"
+        "If the Question below uses a vague or ambiguous reference (like "
+        "'it' or 'the Moon'), prefer the interpretation that continues the "
+        "topic of the most recent turn above, rather than the most common "
+        "general meaning.\n\n"
+        if history_text else ""
+    )
 
     prompt = (
         "Answer the question using ONLY the context below. "
         f"The only valid chunk ids you may cite are: {known_ids}. "
-        "Cite the chunk id(s) you used in square brackets, like [chunk-id] — "
-        "never invent an id that is not in that list. "
+        "Cite the exact chunk id(s) you used, in square brackets, immediately "
+        "after each fact — never invent an id that is not in that list, and "
+        "never cite an id unless you actually used it. "
         "If the context doesn't contain the answer, say you don't know — "
-        "do not guess or use outside knowledge.\n\n"
+        "do not guess or use outside knowledge. "
+        "The conversation so far (if any) is for background only — base your "
+        "answer on the Context below, even if the conversation alone doesn't "
+        "mention it.\n\n"
+        f"{history_block}"
         f"Context:\n{context}\n\n"
         f"Question: {question}\n"
         "Answer:"
     )
 
     logger.info(
-        "Built grounded prompt: %d chars, %d chunk(s) as context", len(prompt), len(chunks)
+        "Built grounded prompt: %d chars, %d chunk(s) as context, history=%s",
+        len(prompt), len(chunks), bool(history_text),
     )
     return prompt
 

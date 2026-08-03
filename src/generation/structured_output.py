@@ -23,6 +23,7 @@ this project's "fail loudly on bad state" convention (src/utils/env.py).
 
 from __future__ import annotations
 
+import json
 import logging
 import re
 
@@ -44,18 +45,46 @@ def strip_code_fences(text: str) -> str:
     return _CODE_FENCE_RE.sub("", text).strip()
 
 
+def _example_value_for_json_schema(field_schema: dict) -> object:
+    """Builds a minimal placeholder value matching a JSON-schema-style type dict."""
+    json_type = field_schema.get("type")
+    if json_type == "string":
+        return "<string>"
+    if json_type == "integer":
+        return 0
+    if json_type == "number":
+        return 0.0
+    if json_type == "boolean":
+        return True
+    if json_type == "array":
+        item_example = _example_value_for_json_schema(field_schema.get("items", {}))
+        return [item_example, item_example]  # two items, so it reads as a list, not a single value
+    if json_type == "object":
+        return {
+            name: _example_value_for_json_schema(sub_schema)
+            for name, sub_schema in field_schema.get("properties", {}).items()
+        }
+    return "<value>"
+
+
 def build_structured_prompt(instructions: str, schema: type[BaseModel]) -> str:
     """
-    Appends `schema`'s JSON shape to `instructions`, so the model sees
-    exactly which fields/types are expected instead of guessing a shape
-    from prose alone.
+    Appends a concrete example JSON *instance* (built from `schema`'s field
+    types, with placeholder values) to `instructions` - not the abstract
+    JSON Schema definition itself. A small model shown the schema
+    definition (which already looks like plausible JSON, full of its own
+    "properties"/"type" keys) is prone to echoing it back verbatim instead
+    of producing a real instance from it - found via a live failure, see
+    docs/decisions.md. An example to fill in is a more reliable pattern.
     """
-    schema_json = schema.model_json_schema()
+    example = _example_value_for_json_schema(schema.model_json_schema())
+    example_json = json.dumps(example, indent=2)
     return (
         f"{instructions}\n\n"
-        "Respond with ONLY valid JSON matching this schema - no markdown "
-        "code fences, no explanation before or after, just the JSON "
-        f"object:\n{schema_json}"
+        "Respond with ONLY valid JSON in exactly this shape (replace every "
+        "placeholder value with real content - do not copy the placeholders "
+        "literally, no markdown code fences, no explanation before or "
+        f"after):\n{example_json}"
     )
 
 

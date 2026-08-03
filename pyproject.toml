@@ -17,6 +17,8 @@ dependencies = [
     "fastapi==0.115.0",
     "uvicorn[standard]==0.31.0",
     "ragas==0.1.20",
+    "pydantic",  # already a transitive dep via chromadb/fastapi; made explicit now that
+                 # src/generation/structured_output.py imports it directly (Concept 27)
 ]
 
 [project.optional-dependencies]

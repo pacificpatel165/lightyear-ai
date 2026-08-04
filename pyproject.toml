@@ -49,6 +49,11 @@ addopts = "-v"
 # 3.16 actually removes asyncio.iscoroutinefunction.
 filterwarnings = [
     "ignore::DeprecationWarning:chromadb",
+    # Same root cause as the chromadb filter above: fastapi==0.115.0/starlette
+    # (pinned) also call asyncio.iscoroutinefunction internally, deprecated on
+    # Python 3.14. Added when Concept 35 introduced the FastAPI app.
+    "ignore::DeprecationWarning:starlette",
+    "ignore::DeprecationWarning:fastapi",
 ]
 markers = [
     "integration: touches a real embedding model, Chroma, or SQLite - still never a live LLM call. Run with -m integration; skip with -m 'not integration'.",

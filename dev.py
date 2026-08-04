@@ -25,6 +25,24 @@ from dotenv import load_dotenv
 
 _TEST_ENV_PATH = ".env.test"
 
+
+class _Color:
+    """ANSI escape codes - one per output category, so the run is scannable at a glance."""
+
+    TRACK = "\033[1;96m"          # bold bright cyan - track headers
+    UNIT = "\033[94m"             # bright blue - fast, mocked tests
+    INTEGRATION = "\033[38;5;208m"  # orange (256-color) - real embedding/Chroma/SQLite I/O
+    DEV = "\033[95m"              # bright magenta - live checks (LLM calls, benchmark, recommendations)
+    RESET = "\033[0m"
+
+
+def _supports_color() -> bool:
+    return sys.stdout.isatty() and os.environ.get("NO_COLOR", "") == ""
+
+
+def _c(text: str, color: str) -> str:
+    return f"{color}{text}{_Color.RESET}" if _supports_color() else text
+
 TRACK_B_UNIT_FILES = ["tests/test_chunker.py"]
 TRACK_B_INTEGRATION_FILES = ["tests/test_ingestion_pipeline_integration.py"]
 
@@ -121,27 +139,27 @@ def _run_recommendations() -> None:
 def _run_track_b() -> None:
     if not _flag("TRACK_B_ENABLED"):
         return
-    print("\n=== Track B: Ingestion ===")
+    print(_c("\n=== Track B: Ingestion ===", _Color.TRACK))
     if _flag("TRACK_B_UNIT"):
-        print("--- unit ---")
+        print(_c("--- unit ---", _Color.UNIT))
         _run_pytest(TRACK_B_UNIT_FILES, None)
     if _flag("TRACK_B_INTEGRATION"):
-        print("--- integration ---")
+        print(_c("--- integration ---", _Color.INTEGRATION))
         _run_pytest(TRACK_B_INTEGRATION_FILES, None)
 
 
 def _run_track_c() -> None:
     if not _flag("TRACK_C_ENABLED"):
         return
-    print("\n=== Track C: Retrieval ===")
+    print(_c("\n=== Track C: Retrieval ===", _Color.TRACK))
     if _flag("TRACK_C_UNIT"):
-        print("--- unit ---")
+        print(_c("--- unit ---", _Color.UNIT))
         _run_pytest(TRACK_C_FILES, "not integration")
     if _flag("TRACK_C_INTEGRATION"):
-        print("--- integration ---")
+        print(_c("--- integration ---", _Color.INTEGRATION))
         _run_pytest(TRACK_C_FILES, "integration")
     if _flag("TRACK_C_BENCHMARK"):
-        print("--- benchmark (live, no LLM) ---")
+        print(_c("--- benchmark (live, no LLM) ---", _Color.DEV))
         _run_benchmark()
 
 
@@ -151,9 +169,9 @@ _TRACK_D_ACTIONS = {"ask": _run_ask, "eval": _run_eval, "chat": _run_chat}
 def _run_track_d() -> None:
     if not _flag("TRACK_D_ENABLED"):
         return
-    print("\n=== Track D: Generation ===")
+    print(_c("\n=== Track D: Generation ===", _Color.TRACK))
     if _flag("TRACK_D_UNIT"):
-        print("--- unit ---")
+        print(_c("--- unit ---", _Color.UNIT))
         _run_pytest(TRACK_D_UNIT_FILES, None)
     if _flag("TRACK_D_LLM"):
         action = _value("TRACK_D_LLM_ACTION", "ask")
@@ -161,7 +179,7 @@ def _run_track_d() -> None:
         if run_fn is None:
             print(f"[dev.py] Unknown TRACK_D_LLM_ACTION {action!r} (expected ask|eval|chat) - skipping.")
         else:
-            print(f"--- live LLM check: {action} ---")
+            print(_c(f"--- live LLM check: {action} ---", _Color.DEV))
             run_fn()
 
 
@@ -175,15 +193,15 @@ _TRACK_E_ACTIONS = {
 def _run_track_e() -> None:
     if not _flag("TRACK_E_ENABLED"):
         return
-    print("\n=== Track E: Features ===")
+    print(_c("\n=== Track E: Features ===", _Color.TRACK))
     if _flag("TRACK_E_UNIT"):
-        print("--- unit ---")
+        print(_c("--- unit ---", _Color.UNIT))
         _run_pytest(TRACK_E_UNIT_FILES, None)
     if _flag("TRACK_E_INTEGRATION"):
-        print("--- integration ---")
+        print(_c("--- integration ---", _Color.INTEGRATION))
         _run_pytest(TRACK_E_INTEGRATION_FILES, None)
     if _flag("TRACK_E_RECOMMENDATIONS"):
-        print("--- recommendations (live, no LLM) ---")
+        print(_c("--- recommendations (live, no LLM) ---", _Color.DEV))
         _run_recommendations()
     if _flag("TRACK_E_LLM"):
         action = _value("TRACK_E_LLM_ACTION", "quiz")
@@ -194,7 +212,7 @@ def _run_track_e() -> None:
                 "(expected quiz|flashcard_create|flashcard_review) - skipping."
             )
         else:
-            print(f"--- live LLM check: {action} ---")
+            print(_c(f"--- live LLM check: {action} ---", _Color.DEV))
             run_fn()
 
 
@@ -213,12 +231,12 @@ def main() -> None:
         print("No track is enabled in .env.test (all TRACK_*_ENABLED are false). Nothing to do.")
         return
 
-    print("=== dev.py: running tracks enabled in .env.test ===")
+    print(_c("=== dev.py: running tracks enabled in .env.test ===", _Color.TRACK))
     _run_track_b()
     _run_track_c()
     _run_track_d()
     _run_track_e()
-    print("\n=== dev.py: done ===")
+    print(_c("\n=== dev.py: done ===", _Color.TRACK))
 
 
 if __name__ == "__main__":

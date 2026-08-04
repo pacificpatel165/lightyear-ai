@@ -50,6 +50,9 @@ addopts = "-v"
 filterwarnings = [
     "ignore::DeprecationWarning:chromadb",
 ]
+markers = [
+    "integration: touches a real embedding model, Chroma, or SQLite - still never a live LLM call. Run with -m integration; skip with -m 'not integration'.",
+]
 
 # --- ruff (lint/format) ---
 [tool.ruff]

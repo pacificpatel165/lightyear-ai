@@ -19,6 +19,8 @@ import pytest
 
 from src.retrieval import retriever
 
+pytestmark = pytest.mark.integration  # every test here uses the real embedding model + Chroma
+
 # Mirrors docs/eval-questions.md - known question -> expected source document.
 KNOWN_QUERIES = [
     ("How far is Proxima Centauri from Earth?", "proxima-centauri"),

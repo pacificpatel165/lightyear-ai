@@ -1,0 +1,214 @@
+#!/usr/bin/env python3
+"""
+Config-driven developer runner - project tooling, not a numbered concept.
+
+Always the same command:
+
+    uv run python dev.py
+
+What runs is controlled entirely by .env.test (copy from
+.env.test.example), organized by this project's own tracks (B: ingestion,
+C: retrieval, D: generation, E: features) - each track has its own
+ENABLED gate plus independent UNIT / INTEGRATION / live-LLM-check toggles,
+so e.g. "only Track C, integration tests only" is one small edit, not a
+CLI incantation. No arguments, ever - change .env.test, re-run the same
+command.
+"""
+
+from __future__ import annotations
+
+import os
+import subprocess
+import sys
+
+from dotenv import load_dotenv
+
+_TEST_ENV_PATH = ".env.test"
+
+TRACK_B_UNIT_FILES = ["tests/test_chunker.py"]
+TRACK_B_INTEGRATION_FILES = ["tests/test_ingestion_pipeline_integration.py"]
+
+TRACK_C_FILES = ["tests/test_retrieval.py", "tests/test_hybrid_retriever.py", "tests/test_reranker.py"]
+
+TRACK_D_UNIT_FILES = ["tests/test_prompt.py", "tests/test_session.py", "tests/test_structured_output.py"]
+
+TRACK_E_UNIT_FILES = ["tests/test_quiz.py", "tests/test_sm2.py", "tests/test_flashcard.py"]
+TRACK_E_INTEGRATION_FILES = ["tests/test_flashcard_store.py"]
+
+
+def _flag(name: str) -> bool:
+    return os.environ.get(name, "").strip().lower() in ("1", "true", "yes", "on")
+
+
+def _value(name: str, default: str = "") -> str:
+    return os.environ.get(name, default).strip()
+
+
+def _apply_overrides() -> None:
+    provider = _value("TEST_PROVIDER")
+    retrieval = _value("TEST_RETRIEVAL")
+    if provider:
+        os.environ["GENERATION_PROVIDER"] = provider
+        print(f"[dev.py] GENERATION_PROVIDER overridden to {provider!r} (from .env.test)")
+    if retrieval:
+        os.environ["RETRIEVAL_STRATEGY"] = retrieval
+        print(f"[dev.py] RETRIEVAL_STRATEGY overridden to {retrieval!r} (from .env.test)")
+
+
+def _run_pytest(files: list[str], marker_expr: str | None) -> None:
+    cmd = [sys.executable, "-m", "pytest", "-v", *files]
+    if marker_expr:
+        cmd += ["-m", marker_expr]
+    subprocess.run(cmd, check=False)
+
+
+def _run_ask() -> None:
+    from src.generation.spike_generate import main
+
+    question = _value("TRACK_D_LLM_QUESTION")
+    sys.argv = ["spike_generate.py", question] if question else ["spike_generate.py"]
+    main()
+
+
+def _run_eval() -> None:
+    from src.generation.spike_eval import main
+
+    main()
+
+
+def _run_chat() -> None:
+    from src.generation.spike_chat import main
+
+    main()
+
+
+def _run_quiz() -> None:
+    from src.features.spike_quiz import main
+
+    topic = _value("TRACK_E_LLM_TOPIC")
+    sys.argv = ["spike_quiz.py", topic] if topic else ["spike_quiz.py"]
+    main()
+
+
+def _run_flashcard_create() -> None:
+    from src.features.spike_flashcard_create import main
+
+    topic = _value("TRACK_E_LLM_TOPIC")
+    sys.argv = ["spike_flashcard_create.py", topic] if topic else ["spike_flashcard_create.py"]
+    main()
+
+
+def _run_flashcard_review() -> None:
+    from src.features.spike_flashcard_review import main
+
+    main()
+
+
+def _run_benchmark() -> None:
+    from src.retrieval.retrieval_benchmark import main
+
+    main()
+
+
+def _run_track_b() -> None:
+    if not _flag("TRACK_B_ENABLED"):
+        return
+    print("\n=== Track B: Ingestion ===")
+    if _flag("TRACK_B_UNIT"):
+        print("--- unit ---")
+        _run_pytest(TRACK_B_UNIT_FILES, None)
+    if _flag("TRACK_B_INTEGRATION"):
+        print("--- integration ---")
+        _run_pytest(TRACK_B_INTEGRATION_FILES, None)
+
+
+def _run_track_c() -> None:
+    if not _flag("TRACK_C_ENABLED"):
+        return
+    print("\n=== Track C: Retrieval ===")
+    if _flag("TRACK_C_UNIT"):
+        print("--- unit ---")
+        _run_pytest(TRACK_C_FILES, "not integration")
+    if _flag("TRACK_C_INTEGRATION"):
+        print("--- integration ---")
+        _run_pytest(TRACK_C_FILES, "integration")
+    if _flag("TRACK_C_BENCHMARK"):
+        print("--- benchmark (live, no LLM) ---")
+        _run_benchmark()
+
+
+_TRACK_D_ACTIONS = {"ask": _run_ask, "eval": _run_eval, "chat": _run_chat}
+
+
+def _run_track_d() -> None:
+    if not _flag("TRACK_D_ENABLED"):
+        return
+    print("\n=== Track D: Generation ===")
+    if _flag("TRACK_D_UNIT"):
+        print("--- unit ---")
+        _run_pytest(TRACK_D_UNIT_FILES, None)
+    if _flag("TRACK_D_LLM"):
+        action = _value("TRACK_D_LLM_ACTION", "ask")
+        run_fn = _TRACK_D_ACTIONS.get(action)
+        if run_fn is None:
+            print(f"[dev.py] Unknown TRACK_D_LLM_ACTION {action!r} (expected ask|eval|chat) - skipping.")
+        else:
+            print(f"--- live LLM check: {action} ---")
+            run_fn()
+
+
+_TRACK_E_ACTIONS = {
+    "quiz": _run_quiz,
+    "flashcard_create": _run_flashcard_create,
+    "flashcard_review": _run_flashcard_review,
+}
+
+
+def _run_track_e() -> None:
+    if not _flag("TRACK_E_ENABLED"):
+        return
+    print("\n=== Track E: Features ===")
+    if _flag("TRACK_E_UNIT"):
+        print("--- unit ---")
+        _run_pytest(TRACK_E_UNIT_FILES, None)
+    if _flag("TRACK_E_INTEGRATION"):
+        print("--- integration ---")
+        _run_pytest(TRACK_E_INTEGRATION_FILES, None)
+    if _flag("TRACK_E_LLM"):
+        action = _value("TRACK_E_LLM_ACTION", "quiz")
+        run_fn = _TRACK_E_ACTIONS.get(action)
+        if run_fn is None:
+            print(
+                f"[dev.py] Unknown TRACK_E_LLM_ACTION {action!r} "
+                "(expected quiz|flashcard_create|flashcard_review) - skipping."
+            )
+        else:
+            print(f"--- live LLM check: {action} ---")
+            run_fn()
+
+
+def main() -> None:
+    if not os.path.exists(_TEST_ENV_PATH):
+        print(
+            f"No {_TEST_ENV_PATH} found. Copy .env.test.example to {_TEST_ENV_PATH}, "
+            "turn on the tracks/steps you want, then re-run: uv run python dev.py"
+        )
+        return
+
+    load_dotenv(_TEST_ENV_PATH, override=True)
+    _apply_overrides()
+
+    if not any(_flag(f"TRACK_{t}_ENABLED") for t in "BCDE"):
+        print("No track is enabled in .env.test (all TRACK_*_ENABLED are false). Nothing to do.")
+        return
+
+    print("=== dev.py: running tracks enabled in .env.test ===")
+    _run_track_b()
+    _run_track_c()
+    _run_track_d()
+    _run_track_e()
+    print("\n=== dev.py: done ===")
+
+
+if __name__ == "__main__":
+    main()

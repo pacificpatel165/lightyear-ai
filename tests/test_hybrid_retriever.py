@@ -75,6 +75,7 @@ def test_bm25_rank_respects_top_n():
 # --- hybrid_retrieve() regression tests against the real fixture corpus ---
 
 
+@pytest.mark.integration
 @pytest.mark.parametrize("question,expected_doc_id", KNOWN_QUERIES)
 def test_hybrid_retrieve_returns_expected_doc_as_top_hit(
     populated_test_collection, question, expected_doc_id
@@ -85,6 +86,7 @@ def test_hybrid_retrieve_returns_expected_doc_as_top_hit(
     assert hits[0]["doc_id"] == expected_doc_id
 
 
+@pytest.mark.integration
 def test_hybrid_retrieve_hits_are_sorted_by_descending_rrf_score(populated_test_collection):
     hits = hybrid_retrieve("How far is Proxima Centauri from Earth?", top_k=3)
 

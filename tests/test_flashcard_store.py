@@ -14,6 +14,8 @@ import pytest
 
 from src.features import flashcard_store
 
+pytestmark = pytest.mark.integration  # real SQLite I/O (isolated, still fast)
+
 
 @pytest.fixture(autouse=True)
 def _isolated_db(tmp_path, monkeypatch):

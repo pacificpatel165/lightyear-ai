@@ -21,10 +21,14 @@ rather than writing into the real chroma_db/ the app actually uses.
 
 from __future__ import annotations
 
+import pytest
+
 from src.ingestion.chunker import chunk_documents
 from src.ingestion.loader import load_documents
 from src.retrieval import vector_store
 from src.retrieval.embedder import embed_texts
+
+pytestmark = pytest.mark.integration  # every test here uses the real embedding model + Chroma
 
 _EXPECTED_EMBEDDING_DIM = 384  # all-MiniLM-L6-v2's fixed output size
 

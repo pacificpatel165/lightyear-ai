@@ -68,6 +68,7 @@ def test_rerank_empty_candidates_returns_empty_list():
 # --- retrieve_reranked() regression tests against the real fixture corpus ---
 
 
+@pytest.mark.integration
 @pytest.mark.parametrize("question,expected_doc_id", KNOWN_QUERIES)
 def test_retrieve_reranked_returns_expected_doc_as_top_hit(
     populated_test_collection, question, expected_doc_id

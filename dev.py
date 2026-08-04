@@ -32,7 +32,9 @@ TRACK_C_FILES = ["tests/test_retrieval.py", "tests/test_hybrid_retriever.py", "t
 
 TRACK_D_UNIT_FILES = ["tests/test_prompt.py", "tests/test_session.py", "tests/test_structured_output.py"]
 
-TRACK_E_UNIT_FILES = ["tests/test_quiz.py", "tests/test_sm2.py", "tests/test_flashcard.py"]
+TRACK_E_UNIT_FILES = [
+    "tests/test_quiz.py", "tests/test_sm2.py", "tests/test_flashcard.py", "tests/test_recommendations.py",
+]
 TRACK_E_INTEGRATION_FILES = ["tests/test_flashcard_store.py"]
 
 
@@ -110,6 +112,12 @@ def _run_benchmark() -> None:
     main()
 
 
+def _run_recommendations() -> None:
+    from src.features.spike_recommendations import main
+
+    main()
+
+
 def _run_track_b() -> None:
     if not _flag("TRACK_B_ENABLED"):
         return
@@ -174,6 +182,9 @@ def _run_track_e() -> None:
     if _flag("TRACK_E_INTEGRATION"):
         print("--- integration ---")
         _run_pytest(TRACK_E_INTEGRATION_FILES, None)
+    if _flag("TRACK_E_RECOMMENDATIONS"):
+        print("--- recommendations (live, no LLM) ---")
+        _run_recommendations()
     if _flag("TRACK_E_LLM"):
         action = _value("TRACK_E_LLM_ACTION", "quiz")
         run_fn = _TRACK_E_ACTIONS.get(action)

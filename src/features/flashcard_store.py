@@ -65,6 +65,18 @@ def add_flashcard(front: str, back: str, source_chunk_id: str) -> int:
         conn.close()
 
 
+def get_all_flashcards() -> list[dict]:
+    """Returns every flashcard regardless of due date - used by recommendations.py (Concept 32)."""
+    conn = get_connection()
+    try:
+        rows = conn.execute("SELECT * FROM flashcards ORDER BY id").fetchall()
+        cards = [dict(row) for row in rows]
+        logger.info("Loaded %d flashcard(s) total", len(cards))
+        return cards
+    finally:
+        conn.close()
+
+
 def get_due_flashcards(as_of: str | None = None) -> list[dict]:
     """Returns every flashcard whose next_review_date is on or before `as_of` (defaults to today)."""
     as_of = as_of or datetime.date.today().isoformat()

@@ -22,6 +22,10 @@ env/
 # --- Vector store / local data caches ---
 chroma_db/
 
+# --- Flashcard scheduling state (Concept 30) - local runtime state, not
+# source content, same reasoning as chroma_db/ ---
+data/flashcards.db*
+
 # --- Raw data: small, original .txt fixtures are committed (the corpus IS
 # the project); large/derived formats (PDFs, scraped dumps) stay ignored ---
 *.sqlite3

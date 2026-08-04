@@ -17,8 +17,18 @@ dependencies = [
     "fastapi==0.115.0",
     "uvicorn[standard]==0.31.0",
     "ragas==0.1.20",
-    "pydantic",  # already a transitive dep via chromadb/fastapi; made explicit now that
-                 # src/generation/structured_output.py imports it directly (Concept 27)
+    "pydantic<2.11",  # chromadb==0.5.5 accesses self.model_fields on instances (types.py),
+                       # deprecated starting Pydantic 2.11 (removed in 3.0). Pinning below that
+                       # avoids the deprecated code path entirely - a real fix, not a warning
+                       # suppression. Explicit (not just a transitive dep) since
+                       # src/generation/structured_output.py imports it directly (Concept 27).
+    "langchain-groq",       # RAGAS judge LLM wrapper (Concept 37) - Groq over Gemini, quota headroom
+    "langchain-huggingface", # RAGAS embeddings wrapper (Concept 37) - reuses local sentence-transformers, no API cost
+    # No langchain-google-genai: ragas==0.1.20 pins langchain-core<0.3, and every
+    # langchain-google-genai version compatible with google-generativeai==0.8.3 needs
+    # langchain-core>=0.3 - a real, unresolvable conflict (found via `uv sync`, not
+    # guessed). A Gemini RAGAS judge would need upgrading off ragas==0.1.20 entirely -
+    # out of scope for this concept. See docs/decisions.md.
 ]
 
 [project.optional-dependencies]
@@ -40,21 +50,14 @@ packages = ["src"]
 testpaths = ["tests"]
 python_files = "test_*.py"
 addopts = "-v"
-# chromadb==0.5.5 (pinned for the posthog telemetry fix, see docs/decisions.md)
-# predates Python 3.14/Pydantic 2.11 and trips their deprecation warnings
-# internally (asyncio.iscoroutinefunction, Pydantic's model_fields access) -
-# not something we can fix in our own code. Scoped narrowly to warnings
-# originating from chromadb itself, so real warnings from our own code still
-# show up. Revisit if chromadb is ever upgraded past 0.5.5, or before Python
-# 3.16 actually removes asyncio.iscoroutinefunction.
-filterwarnings = [
-    "ignore::DeprecationWarning:chromadb",
-    # Same root cause as the chromadb filter above: fastapi==0.115.0/starlette
-    # (pinned) also call asyncio.iscoroutinefunction internally, deprecated on
-    # Python 3.14. Added when Concept 35 introduced the FastAPI app.
-    "ignore::DeprecationWarning:starlette",
-    "ignore::DeprecationWarning:fastapi",
-]
+# No filterwarnings entries needed as of the Concept 37 cleanup + the
+# Python 3.14 -> 3.12 downgrade (docs/decisions.md):
+#   - asyncio.iscoroutinefunction deprecation (chromadb, starlette/fastapi)
+#     was a Python 3.14-only issue - gone now that dev runs on 3.12.
+#   - chromadb's Pydantic model_fields deprecation is fixed for real via
+#     the pydantic<2.11 pin above, not suppressed.
+# If either regresses (e.g. a future Python or dependency upgrade), fix the
+# actual incompatibility again rather than reaching straight for a filter.
 markers = [
     "integration: touches a real embedding model, Chroma, or SQLite - still never a live LLM call. Run with -m integration; skip with -m 'not integration'.",
 ]

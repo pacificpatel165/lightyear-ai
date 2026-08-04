@@ -55,6 +55,8 @@ TRACK_E_UNIT_FILES = [
 ]
 TRACK_E_INTEGRATION_FILES = ["tests/test_flashcard_store.py"]
 
+TRACK_F_UNIT_FILES = ["tests/test_api.py"]
+
 
 def _flag(name: str) -> bool:
     return os.environ.get(name, "").strip().lower() in ("1", "true", "yes", "on")
@@ -133,6 +135,14 @@ def _run_benchmark() -> None:
 def _run_recommendations() -> None:
     from src.features.spike_recommendations import main
 
+    main()
+
+
+def _run_ragas() -> None:
+    from evals.run_ragas import main
+
+    limit = _value("TRACK_F_RAGAS_LIMIT")
+    sys.argv = ["run_ragas.py", limit] if limit else ["run_ragas.py"]
     main()
 
 
@@ -216,6 +226,18 @@ def _run_track_e() -> None:
             run_fn()
 
 
+def _run_track_f() -> None:
+    if not _flag("TRACK_F_ENABLED"):
+        return
+    print(_c("\n=== Track F: API & Evaluation ===", _Color.TRACK))
+    if _flag("TRACK_F_UNIT"):
+        print(_c("--- unit ---", _Color.UNIT))
+        _run_pytest(TRACK_F_UNIT_FILES, None)
+    if _flag("TRACK_F_RAGAS"):
+        print(_c("--- RAGAS eval (live, real LLM calls: generation + Groq judge) ---", _Color.DEV))
+        _run_ragas()
+
+
 def main() -> None:
     if not os.path.exists(_TEST_ENV_PATH):
         print(
@@ -227,7 +249,7 @@ def main() -> None:
     load_dotenv(_TEST_ENV_PATH, override=True)
     _apply_overrides()
 
-    if not any(_flag(f"TRACK_{t}_ENABLED") for t in "BCDE"):
+    if not any(_flag(f"TRACK_{t}_ENABLED") for t in "BCDEF"):
         print("No track is enabled in .env.test (all TRACK_*_ENABLED are false). Nothing to do.")
         return
 
@@ -236,6 +258,7 @@ def main() -> None:
     _run_track_c()
     _run_track_d()
     _run_track_e()
+    _run_track_f()
     print(_c("\n=== dev.py: done ===", _Color.TRACK))
 
 

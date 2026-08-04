@@ -55,7 +55,7 @@ TRACK_E_UNIT_FILES = [
 ]
 TRACK_E_INTEGRATION_FILES = ["tests/test_flashcard_store.py"]
 
-TRACK_F_UNIT_FILES = ["tests/test_api.py"]
+TRACK_F_UNIT_FILES = ["tests/test_api.py", "tests/test_rate_limit.py", "tests/test_llm_client.py"]
 
 
 def _flag(name: str) -> bool:

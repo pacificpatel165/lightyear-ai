@@ -1,5 +1,6 @@
 """
 Concept 35 — tests for the FastAPI app (src/api/main.py).
+Guardrail tests (rate limiting, /stats, input length caps) added Concept 39.
 
 Every route is a thin wrapper (Concept 34 design), so these tests mock the
 underlying functions at the src.api.main module boundary - same pattern
@@ -17,16 +18,72 @@ import pytest
 from fastapi.testclient import TestClient
 
 from src.api import main as api_main
+from src.api import rate_limit
 from src.features.quiz import QuizQuestion
 from src.generation.structured_output import StructuredOutputError
 
 client = TestClient(api_main.app)
 
 
+@pytest.fixture(autouse=True)
+def _reset_rate_limit():
+    # Every request in this file goes through the same rate-limit middleware
+    # (Concept 39) - without resetting between tests, later tests in this
+    # module would start getting real 429s once the window's cap is hit,
+    # since TestClient requests all share one client identity.
+    rate_limit.reset()
+    yield
+    rate_limit.reset()
+
+
 def test_health():
     response = client.get("/health")
     assert response.status_code == 200
     assert response.json() == {"status": "ok"}
+
+
+def test_stats_returns_llm_call_counts(monkeypatch):
+    monkeypatch.setattr(
+        api_main.llm_client, "get_call_counts", Mock(return_value={"groq": 3, "gemini": 0})
+    )
+
+    response = client.get("/stats")
+
+    assert response.status_code == 200
+    assert response.json() == {"llm_calls": {"groq": 3, "gemini": 0}}
+
+
+def test_ask_rejects_a_question_over_the_length_cap():
+    too_long = "a" * 501
+
+    response = client.post("/ask", json={"question": too_long})
+
+    assert response.status_code == 422
+
+
+def test_ask_rejects_an_empty_question():
+    response = client.post("/ask", json={"question": ""})
+
+    assert response.status_code == 422
+
+
+def test_quiz_rejects_a_topic_over_the_length_cap():
+    too_long = "a" * 101
+
+    response = client.post("/quiz", json={"topic": too_long})
+
+    assert response.status_code == 422
+
+
+def test_requests_beyond_the_rate_limit_get_429(monkeypatch):
+    monkeypatch.setattr(api_main.llm_client, "get_call_counts", Mock(return_value={}))
+
+    for _ in range(rate_limit.MAX_REQUESTS_PER_WINDOW):
+        assert client.get("/health").status_code == 200
+
+    response = client.get("/health")
+
+    assert response.status_code == 429
 
 
 # --- /ask ---

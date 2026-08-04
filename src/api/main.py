@@ -1,5 +1,6 @@
 """
-FastAPI app (Track F, Concept 35) — thin HTTP wrapper around the pipeline.
+FastAPI app (Track F, Concept 35; guardrails added Concept 39) — thin HTTP
+wrapper around the pipeline.
 
 Per the Concept 34 design checkpoint (docs/decisions.md): every route just
 calls existing src/generation and src/features functions, no new business
@@ -7,6 +8,17 @@ logic lives here. Route handlers are synchronous on purpose — the
 underlying Groq/Gemini clients and SQLite calls are already sync, and
 FastAPI runs sync handlers in a threadpool automatically, so there is
 nothing async buys us here.
+
+Guardrails (Concept 39, per the Concept 38 design checkpoint):
+  - Request logging: one line per request (method, path, status, duration)
+    via the http middleware below.
+  - Rate limiting: src/api/rate_limit.py, a hand-rolled in-memory fixed
+    window (not a library - the point is understanding the mechanism).
+  - Input sanitization: basic length caps on free-text fields
+    (AskRequest.question, TopicRequest.topic), not full prompt-injection
+    defense - see docs/decisions.md for the scope call.
+  - Cost/quota tracking: /stats exposes src/generation/llm_client.py's
+    real-call counters.
 
 Run locally with:
     uv run uvicorn src.api.main:app --reload
@@ -16,14 +28,18 @@ Interactive docs (auto-generated from these Pydantic models) at /docs.
 from __future__ import annotations
 
 import logging
+import time
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
+from src.api import rate_limit
 from src.features import flashcard_store
 from src.features.flashcard import generate_flashcard
 from src.features.quiz import QuizQuestion, generate_quiz_question
 from src.features.recommendations import get_recommendations
+from src.generation import llm_client
 from src.generation.llm_client import generate
 from src.generation.prompt import NO_CONTEXT_MESSAGE, build_prompt, validate_citations
 from src.generation.session import add_turn, build_retrieval_query, format_history_for_prompt
@@ -35,6 +51,27 @@ logger = logging.getLogger(__name__)
 configure_logging()
 
 app = FastAPI(title="LightYear AI", version="0.1.0")
+
+
+@app.middleware("http")
+async def _log_and_rate_limit(request: Request, call_next):
+    client_id = request.client.host if request.client else "unknown"
+
+    if not rate_limit.is_allowed(client_id):
+        logger.warning("Rate limited: %s %s from %s", request.method, request.url.path, client_id)
+        return JSONResponse(
+            status_code=429,
+            content={"detail": "Too many requests - try again shortly."},
+        )
+
+    start = time.perf_counter()
+    response = await call_next(request)
+    duration_ms = (time.perf_counter() - start) * 1000
+
+    logger.info(
+        "%s %s -> %d (%.1fms)", request.method, request.url.path, response.status_code, duration_ms
+    )
+    return response
 
 
 # --- request/response models ---
@@ -49,7 +86,9 @@ class Turn(BaseModel):
 
 
 class AskRequest(BaseModel):
-    question: str
+    # max_length is basic input hygiene (Concept 39), not prompt-injection
+    # defense - see the Concept 38 design checkpoint in docs/decisions.md.
+    question: str = Field(min_length=1, max_length=500)
     history: list[Turn] = Field(default_factory=list)
 
 
@@ -60,7 +99,7 @@ class AskResponse(BaseModel):
 
 
 class TopicRequest(BaseModel):
-    topic: str
+    topic: str = Field(min_length=1, max_length=100)
 
 
 class FlashcardResponse(BaseModel):
@@ -80,6 +119,12 @@ class ReviewRequest(BaseModel):
 @app.get("/health")
 def health() -> dict:
     return {"status": "ok"}
+
+
+@app.get("/stats")
+def stats() -> dict:
+    """Quota/cost visibility (Concept 39) - real LLM calls per provider, this process only."""
+    return {"llm_calls": llm_client.get_call_counts()}
 
 
 @app.post("/ask", response_model=AskResponse)

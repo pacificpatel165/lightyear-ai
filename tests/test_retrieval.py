@@ -8,7 +8,7 @@ generation cost): does retriever.retrieve() actually surface the correct
 source document for a real astronomy question, using the real embedding
 model and the real fixture corpus.
 
-Isolated from the real chroma_db/ via the shared `populated_test_collection`
+Isolated from the real data/chroma_db/ via the shared `populated_test_collection`
 fixture in tests/conftest.py (ingests the fixture corpus once per module,
 into a throwaway Chroma collection).
 """

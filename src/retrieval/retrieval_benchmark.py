@@ -88,7 +88,7 @@ def _benchmark_strategy(name: str, retrieve_fn) -> dict:
 def main() -> None:
     configure_logging()
 
-    logger.info("Ingesting fresh corpus into chroma_db/ for a fair, consistent benchmark...")
+    logger.info("Ingesting fresh corpus into data/chroma_db/ for a fair, consistent benchmark...")
     build_index()
 
     results = []

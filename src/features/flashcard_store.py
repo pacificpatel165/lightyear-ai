@@ -2,7 +2,7 @@
 SQLite persistence for flashcard scheduling state (Track E, Concept 30).
 
 A real local database (data/flashcards.db, gitignored - local runtime
-state, not source content, same reasoning as chroma_db/), chosen over a
+state, not source content, same reasoning as data/chroma_db/), chosen over a
 plain JSON file specifically so "which cards are due today" is an actual
 SQL query rather than loading everything into Python and filtering by
 hand - see the Concept 29 design checkpoint in docs/learning-log.md.

@@ -6,7 +6,7 @@ store chain test_ingestion_pipeline_integration.py already exercises
 directly - this test just confirms the wrapper itself round-trips
 correctly end to end, using the same isolated-vector-store pattern (real
 embedding model, real Chroma, redirected to a throwaway path/collection so
-the app's real chroma_db/ is never touched).
+the app's real data/chroma_db/ is never touched).
 """
 
 from __future__ import annotations

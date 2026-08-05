@@ -23,16 +23,16 @@ Early development. See `docs/eval-questions.md` for the target questions this sy
 ```
 lightyear-ai/
 ├── docs/           # architecture, decisions, learning log, eval questions
-├── data/           # raw and processed astronomy content
+├── data/           # raw astronomy content + local runtime state (chroma_db/, flashcards.db)
 ├── src/
 │   ├── ingestion/  # scraping, cleaning, chunking
 │   ├── retrieval/  # embeddings, vector store, hybrid search, reranking
 │   ├── generation/ # prompts, LLM calls, citations
 │   ├── features/   # quizzes, flashcards, recommendations
-│   └── api/        # FastAPI app
-├── evals/          # RAGAS runs, analysis notebooks
-├── tests/          # pytest: unit tests per module + integration tests for the full RAG loop
-└── notebooks/      # scratch experiments only
+│   ├── api/        # FastAPI app
+│   └── gui/        # Streamlit app (Track G) - a real HTTP client of src/api
+├── evals/          # RAGAS + retrieval benchmark run history
+└── tests/          # pytest: unit tests per module + integration tests for the full RAG loop
 ```
 
 ## Setup
@@ -132,6 +132,13 @@ uv run streamlit run src/gui/streamlit_app.py
 ```
 
 `API_BASE_URL` in `.env` controls which API it talks to — point it at your local `http://localhost:8000` (default) or at `https://lightyear-ai.onrender.com` to demo against the live deploy (expect a cold-start delay on the first call if it's been idle). The app opens on a login screen using the same `ADMIN_USERNAME`/`ADMIN_PASSWORD` as the API — credentials are verified by calling the real `/stats` route, not re-checked locally.
+
+**Running both together:** the GUI needs the API running somewhere, so normally that's two terminals (`uvicorn` in one, `streamlit run` in the other). `run_local.py` starts both from a single command and stops both on one Ctrl+C:
+
+```bash
+uv sync --extra dev --extra gui
+uv run python run_local.py
+```
 
 ## License
 

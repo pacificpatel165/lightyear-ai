@@ -20,30 +20,29 @@ env/
 # --- Jupyter ---
 .ipynb_checkpoints/
 
-# --- Vector store / local data caches ---
-chroma_db/
+# --- Vector store / local data caches (Track G, Concept 51: moved under
+# data/ to sit alongside the raw corpus it's built from) ---
+data/chroma_db/
 
 # --- Flashcard scheduling state (Concept 30) - local runtime state, not
-# source content, same reasoning as chroma_db/ ---
+# source content, same reasoning as data/chroma_db/ ---
 data/flashcards.db*
 
 # --- Raw data: small, original .txt fixtures are committed (the corpus IS
 # the project); large/derived formats (PDFs, scraped dumps) stay ignored ---
 *.sqlite3
 data/raw/*
-!data/raw/.gitkeep
 !data/raw/*.txt
-
-# --- Processed data is always derived/regeneratable — never committed ---
-data/processed/*
-!data/processed/.gitkeep
 
 # --- Model caches ---
 .cache/
 *.gguf
 *.bin
 
-# --- Evaluation outputs (keep structure, not every run's raw output) ---
+# --- Evaluation outputs (keep folder structure, not every run's raw
+# output - correction, Concept 51: these were never meant to be committed,
+# .gitkeep preserves the empty folder while the actual run history stays
+# local-only) ---
 evals/ragas_runs/*
 !evals/ragas_runs/.gitkeep
 evals/retrieval_runs/*

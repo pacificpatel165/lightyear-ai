@@ -5,12 +5,11 @@
 .env.test.example
 
 # Local dev/runtime state - not part of the image; some of these
-# (chroma_db/, data/flashcards.db*) get rebuilt or start fresh inside the
-# image instead (see Dockerfile).
+# (data/chroma_db/, data/flashcards.db*) get rebuilt or start fresh inside
+# the image instead (see Dockerfile).
 .venv
-chroma_db/
+data/chroma_db/
 data/flashcards.db*
-data/processed/*
 __pycache__/
 *.pyc
 .pytest_cache/

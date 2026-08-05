@@ -16,7 +16,7 @@ tests in Track D:
 What it DOES isolate: the vector store. src/retrieval/vector_store.py
 hardcodes its DB path and collection name (fine for the spike/app), so this
 test monkeypatches both to a pytest tmp_path + a test-only collection name,
-rather than writing into the real chroma_db/ the app actually uses.
+rather than writing into the real data/chroma_db/ the app actually uses.
 """
 
 from __future__ import annotations
@@ -59,7 +59,7 @@ def test_embed_chunks_returns_one_vector_of_expected_dimension_per_chunk():
 
 def test_full_pipeline_round_trips_through_an_isolated_vector_store(tmp_path, monkeypatch):
     # Redirect vector_store's persistence to a throwaway location so this
-    # test never touches the app's real chroma_db/ or "lightyear_spike"
+    # test never touches the app's real data/chroma_db/ or "lightyear_spike"
     # collection.
     monkeypatch.setattr(vector_store, "_DB_PATH", str(tmp_path / "test_chroma_db"))
     monkeypatch.setattr(vector_store, "_COLLECTION_NAME", "test_integration_collection")

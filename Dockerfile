@@ -10,7 +10,7 @@
 # persistent disk - a cold start would otherwise redo this work (or fail)
 # on every deploy:
 #   1. The sentence-transformers embedding model (~80MB download).
-#   2. The real chroma_db/ vector index, built from the small, fixed
+#   2. The real data/chroma_db/ vector index, built from the small, fixed
 #      data/raw/ corpus via src/ingestion/build_index.py (Concept 41).
 # data/flashcards.db (user-generated flashcard/SM-2 state) is NOT baked in
 # and will NOT persist across container restarts on the free tier - an

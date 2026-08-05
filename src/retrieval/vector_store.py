@@ -2,7 +2,9 @@
 Chroma vector store wrapper (Track S, Concept 5).
 
 Persistent client so the index survives between runs (data lands in
-chroma_db/, already gitignored). One collection for the whole spike corpus.
+data/chroma_db/, already gitignored - moved under data/ in Track G,
+Concept 51 to sit alongside the raw corpus it's built from, rather than as
+a separate top-level folder). One collection for the whole spike corpus.
 """
 
 from __future__ import annotations
@@ -22,7 +24,7 @@ import chromadb  # noqa: E402  (must come after the env var is set, see above)
 
 logger = logging.getLogger(__name__)
 
-_DB_PATH = "chroma_db"
+_DB_PATH = "data/chroma_db"
 _COLLECTION_NAME = "lightyear_spike"
 
 

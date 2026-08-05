@@ -78,7 +78,7 @@ Sequencing choice: **spike first, then deepen** (not fully depth-first). We buil
 
 ---
 
-## Track G — Local GUI (Phase 6, added 2026-08-05)
+## Track G — Local GUI (Phase 6, added 2026-08-05) ✅ complete 2026-08-05
 
 User-initiated pivot after Track F: rather than investing further in permanent hosting for a $0 demo, build a lightweight, purely local GUI on top of the existing pipeline - specifically for generating astronomy quiz questions grounded in the real corpus (`data/raw/*.txt`, already the same source `generate_quiz_question()` uses). Framework: Streamlit, calling directly into existing `src/features`/`src/generation` functions - no need to route through the FastAPI layer for a single-user local tool, though that's worth revisiting if Track G ever grows a reason to.
 
@@ -87,7 +87,20 @@ Rough shape (renumbered to 47-51 after Track F's Concept 46 addition):
 48. Design: password gate (reuses ADMIN_USERNAME/ADMIN_PASSWORD) → sidebar app shell (Quiz, Flashcards, Review, Recommendations, Stats) with a persistent health-status dot. Calls the FastAPI app over HTTP with Basic Auth (not direct src/ function calls) — a deliberate clean-architecture-over-performance choice, since this isn't a commercial tool. See docs/decisions.md. ✅
 49. Code: minimal working Streamlit app wired to the running API (`GET /health`, `POST /quiz` first) ✅ — `src/gui/api_client.py` + `src/gui/streamlit_app.py`, all five views (Quiz, Flashcards, Review, Recommendations, Stats)
 50. Test: whatever is realistically testable here (Streamlit apps are UI-heavy - likely light coverage, mocked `requests` calls for any pure logic pulled out of the app) ✅ — `tests/test_gui_api_client.py` covers `src/gui/api_client.py` fully; `streamlit_app.py` deliberately omitted from coverage (see docs/decisions.md)
-51. Polish/checkpoint — informed by actually using it once built, same "learn from a live run" pattern used throughout this project
+51. Polish/checkpoint — informed by actually using it once built, same "learn from a live run" pattern used throughout this project ✅ — chroma_db moved under data/, dead folders removed, run_local.py added, Track H sketched
+
+---
+
+## Track H — Richer ingestion sources (parking lot, added 2026-08-05)
+
+Not started, not numbered yet - a rough idea sketched at the Track G closeout in response to "how do we improve the raw data in upcoming days," same treatment Track G itself got before its concepts were finalized. The current corpus is a small, fixed set of `data/raw/*.txt` files written by hand for the spike (Track S) and never grown since - real headroom here for better answers and a bigger `docs/eval-questions.md`.
+
+Rough shape, to be finalized as real numbered concepts (Learn/Design first) whenever this track actually starts:
+- PDF ingestion - astronomy textbook chapters/papers as source material, needs a PDF-to-text step ahead of the existing `chunk_documents()` pipeline (the `pdf` tooling used elsewhere in this workflow is a Claude-side skill, not something to import into `src/ingestion` - would need a real Python PDF library, e.g. `pypdf` or `pdfplumber`, decided properly at Design time, not assumed here).
+- Web page ingestion - fetching and cleaning real astronomy reference pages (NASA, ESA, Wikipedia) needs its own cleaning step, since scraped HTML is messier than the hand-written `.txt` fixtures `loader.py` currently assumes.
+- Once the corpus is meaningfully bigger: revisit chunking/retrieval decisions made against a ~5-document corpus (Concept 11/19/20) - hybrid search and reranking tradeoffs found at spike scale may not hold at real scale.
+- Grow `docs/eval-questions.md` alongside the corpus, not after it - same "every retrieval/generation change gets checked against eval questions" rule as everywhere else in this project, just with a bigger question set to check against.
+- Licensing stays a real constraint either way - `data/licenses.md` already tracks source-by-source, and any new source (scraped page, PDF) needs an entry there before it goes in `data/raw/`.
 
 ---
 

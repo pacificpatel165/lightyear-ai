@@ -1,0 +1,45 @@
+# Render Blueprint (Track F, Concept 43) — infra-as-code deploy config,
+# checked into the repo instead of clicked through Render's dashboard by
+# hand. Connect this repo as a Blueprint in Render once; every push after
+# that auto-deploys via autoDeploy: true (rebuilds from the Dockerfile,
+# Concept 41).
+#
+# Secrets (GROQ_API_KEY, GEMINI_API_KEY) use sync: false - Render prompts
+# for these once at Blueprint creation and stores them itself, they are
+# NEVER written into this file or git. Everything else mirrors .env.example
+# and is safe to commit since none of it is a secret.
+#
+# healthCheckPath: /health (Concept 35) is what Render polls for
+# zero-downtime deploys - a new instance must answer this successfully
+# before traffic is cut over to it.
+
+services:
+  - type: web
+    name: lightyear-ai
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    plan: free
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: GROQ_API_KEY
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GROQ_MODEL
+        value: llama-3.1-8b-instant
+      - key: GEMINI_MODEL
+        value: gemini-3.5-flash-lite
+      - key: GENERATION_PROVIDER
+        value: groq
+      - key: RETRIEVAL_STRATEGY
+        value: hybrid
+      - key: REQUEST_TIMEOUT_SECONDS
+        value: "120"
+      - key: LOG_LEVEL
+        value: INFO
+      - key: SKIP_LLM_CALLS
+        value: "false"
+      # PORT is not set here - Render injects it automatically at runtime,
+      # and docker-entrypoint.sh (Concept 41) already reads ${PORT:-8000}.

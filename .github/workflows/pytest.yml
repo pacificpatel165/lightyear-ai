@@ -1,0 +1,39 @@
+# Track F, Concept 44 — CI: run the test suite on every push/PR.
+#
+# Safe to run the FULL suite (including @pytest.mark.integration tests)
+# with no secrets configured: every test that would otherwise touch an
+# LLM mocks it (per CLAUDE.md's testing convention), so nothing here needs
+# GROQ_API_KEY/GEMINI_API_KEY. The integration tests do use the real local
+# embedding model + a throwaway Chroma/SQLite instance (never the app's
+# real chroma_db/) - no API key needed for either, just network access to
+# download the ~80MB embedding model once, which GitHub-hosted runners have.
+
+name: LightYear AI · PyTest Suite
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+    branches: ["**"]
+
+jobs:
+  pytest:
+    name: Run pytest suite
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v3
+        with:
+          enable-cache: true
+
+      - name: Set up Python (matches .python-version)
+        run: uv python install 3.12
+
+      - name: Install dependencies
+        run: uv sync --extra dev
+
+      - name: Run pytest
+        run: uv run pytest

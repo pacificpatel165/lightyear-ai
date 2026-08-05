@@ -14,6 +14,17 @@ Dated notes: what you learned, what confused you, what you'd do differently. Wri
 
 ---
 
+### 2026-08-05 — Track G, Concept 47 & 48: Streamlit basics + GUI design
+**Did:** Learn step (47) - what Streamlit is (whole-script reruns on interaction, `st.session_state` for anything that needs to survive a rerun) and why it fits a multi-view local tool better than Gradio (built around wrapping a single function, not a multi-page app with shared state) or a desktop toolkit. Design step (48) - sketched the app as two screens: a password gate, then a sidebar app shell with Quiz/Flashcards/Review/Recommendations/Stats views and a persistent health-status dot. Iterated the mockup twice on direct feedback (missing health indicator, then a request to prioritize a "clean" architecture over raw performance since this isn't a commercial tool) before settling the design.
+
+**Learned:** The real decision this concept forced wasn't Streamlit vs. Gradio (that was settled fast) - it was whether the GUI should call `src/` functions directly or go through the FastAPI app over HTTP. Direct calls are objectively faster (no network hop, no dependency on a running server), but going through the API is the more honest practice of the actual pattern being taught here (a real client authenticating against a real API), and for a single-user $0 project, that tradeoff is worth taking deliberately rather than defaulting to "fastest." Concept 46's auth work also stayed meaningfully exercised this way instead of being bypassed by the one client most likely to actually get used day to day.
+
+**Confused by / open question:** None yet - Concept 49 (code) will be the first real test of whether "Streamlit app as HTTP client" is as clean in practice as it looked on the whiteboard (e.g., handling a cold-started Render backend gracefully from the UI, not just a local one).
+
+**Next:** Concept 49 - build the Streamlit app: password gate, sidebar nav, Quiz view wired to a real `POST /ask`/`/quiz`-style call against the running API (local `uvicorn` first, Render optional).
+
+---
+
 ### 2026-08-05 — Track F, Concept 46: HTTP Basic Auth (Track F reopened, coverage also wrapped up)
 **Did:** Wrapped up the code-coverage follow-up from Concept 44/45 first - `.coverage`/`htmlcov/`/`coverage.xml` gitignored, `--cov=src --cov-report=term-missing` added to CI, and a `[tool.coverage.run]` `omit` list added to `pyproject.toml` excluding deliberately-untested Track S/spike/CLI files so the percentage reflects real gaps (confirmed locally: noisy 64% total became a real 91%). Then, prompted directly by having the live Render URL open in a browser: added HTTP Basic Auth (`src/api/main.py`'s new `_verify_credentials` dependency, applied via a `protected` APIRouter) on every route except `/health`. Added `ADMIN_USERNAME`/`ADMIN_PASSWORD` to `.env.example` and `render.yaml` (`sync: false`). Added `tests/test_api_auth.py` as a dedicated suite for the auth mechanism itself (missing/wrong/correct credentials, `/health` staying open), and gave `tests/test_api.py` an autouse `dependency_overrides` fixture so its existing route-logic tests don't have to pass credentials on every call.
 

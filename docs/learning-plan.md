@@ -82,11 +82,11 @@ Sequencing choice: **spike first, then deepen** (not fully depth-first). We buil
 
 User-initiated pivot after Track F: rather than investing further in permanent hosting for a $0 demo, build a lightweight, purely local GUI on top of the existing pipeline - specifically for generating astronomy quiz questions grounded in the real corpus (`data/raw/*.txt`, already the same source `generate_quiz_question()` uses). Framework: Streamlit, calling directly into existing `src/features`/`src/generation` functions - no need to route through the FastAPI layer for a single-user local tool, though that's worth revisiting if Track G ever grows a reason to.
 
-Rough shape (renumbered to 47-51 after Track F's Concept 46 addition; to be finalized as Concept 47 - Learn/Design - at the start of the first Track G session, following the same one-concept-at-a-time loop):
-47. Streamlit basics — what it is, why it fits "lightweight local GUI" better than a custom HTML/JS frontend or a desktop toolkit, session state model
-48. Design: what the GUI actually needs to do (topic input → generate quiz → show question/options/explanation → reveal answer; likely also surfacing flashcard creation and recommendations, TBD)
-49. Code: minimal working Streamlit app wired to `generate_quiz_question()`
-50. Test: whatever is realistically testable here (Streamlit apps are UI-heavy - likely light coverage, mocked LLM calls for any pure logic pulled out of the app)
+Rough shape (renumbered to 47-51 after Track F's Concept 46 addition):
+47. Streamlit basics — what it is, why it fits "lightweight local GUI" better than Gradio, a custom HTML/JS frontend, or a desktop toolkit; session state / rerun model ✅
+48. Design: password gate (reuses ADMIN_USERNAME/ADMIN_PASSWORD) → sidebar app shell (Quiz, Flashcards, Review, Recommendations, Stats) with a persistent health-status dot. Calls the FastAPI app over HTTP with Basic Auth (not direct src/ function calls) — a deliberate clean-architecture-over-performance choice, since this isn't a commercial tool. See docs/decisions.md. ✅
+49. Code: minimal working Streamlit app wired to the running API (`GET /health`, `POST /quiz` first)
+50. Test: whatever is realistically testable here (Streamlit apps are UI-heavy - likely light coverage, mocked `requests` calls for any pure logic pulled out of the app)
 51. Polish/checkpoint — informed by actually using it once built, same "learn from a live run" pattern used throughout this project
 
 ---

@@ -27,6 +27,17 @@ Dated notes: what you learned, what confused you, what you'd do differently. Wri
 
 ---
 
+### 2026-08-05 — Track G, Concept 50: tests for api_client.py
+**Did:** Added `tests/test_gui_api_client.py` - 12 tests covering every `src/gui/api_client.py` function by mocking `requests.request` (right method/path/auth/JSON body per route, `ApiUnreachable` on connection failure, `check_health()`'s True/False behavior including the unreachable-means-False case). Added `src/gui/streamlit_app.py` to `pyproject.toml`'s coverage `omit` list rather than leaving it as an unaddressed low number. Updated CI to `uv sync --extra dev --extra gui` so the new test file's `requests` import actually resolves there - it would have silently only ever run locally otherwise.
+
+**Learned:** The CI dependency gap was worth catching before it became a "works on my machine" surprise - a new test file importing a module that pulls in an optional-dependency-extra package needs that extra installed wherever the tests run, not just locally. Also reconfirmed a pattern from earlier in the project (Track S, the coverage omit list): a 0%-tested file isn't automatically a gap - it's only a real gap if nobody decided that on purpose. Explicitly omitting `streamlit_app.py` with a documented reason keeps the coverage number meaningful instead of just quietly lower.
+
+**Confused by / open question:** None currently open for Track G.
+
+**Next:** Concept 51 - polish/checkpoint, informed by actually using the finished app for a bit, closing out Track G.
+
+---
+
 ### 2026-08-05 — Track G, Concept 47 & 48: Streamlit basics + GUI design
 **Did:** Learn step (47) - what Streamlit is (whole-script reruns on interaction, `st.session_state` for anything that needs to survive a rerun) and why it fits a multi-view local tool better than Gradio (built around wrapping a single function, not a multi-page app with shared state) or a desktop toolkit. Design step (48) - sketched the app as two screens: a password gate, then a sidebar app shell with Quiz/Flashcards/Review/Recommendations/Stats views and a persistent health-status dot. Iterated the mockup twice on direct feedback (missing health indicator, then a request to prioritize a "clean" architecture over raw performance since this isn't a commercial tool) before settling the design.
 

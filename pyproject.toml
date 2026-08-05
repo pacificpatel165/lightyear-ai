@@ -117,6 +117,10 @@ omit = [
     "src/*/spike_*.py",
     "src/ingestion/sample_data.py",
     "src/retrieval/retrieval_benchmark.py",
+    # Track G, Concept 50: UI-rendering code tied to Streamlit's script-rerun
+    # model/session_state - manually verified against a running API instead,
+    # same deliberate convention as the other omissions above.
+    "src/gui/streamlit_app.py",
 ]
 
 # --- ruff (lint/format) ---

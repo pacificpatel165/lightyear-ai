@@ -16,10 +16,10 @@ either way via --gui, since day-to-day API work doesn't need it running.
 
 Usage:
     uv run python run_local.py                     # uvicorn only (default)
-    uv run python run_local.py --gui                # uvicorn + Streamlit
-    uv run python run_local.py --docker              # docker compose up, API only
-    uv run python run_local.py --docker --build       # force a rebuild first
-    uv run python run_local.py --docker --gui        # docker compose + Streamlit
+    uv run python run_local.py --gui               # uvicorn + Streamlit
+    uv run python run_local.py --docker            # docker compose up, API only
+    uv run python run_local.py --docker --build    # force a rebuild first
+    uv run python run_local.py --docker --gui      # docker compose + Streamlit
 
 Requires: uv sync --extra dev --extra gui (gui extra only needed for --gui)
 """

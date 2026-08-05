@@ -29,10 +29,7 @@ import logging
 import time
 from pathlib import Path
 
-from src.ingestion.chunker import chunk_documents
-from src.ingestion.loader import load_documents
-from src.retrieval import vector_store
-from src.retrieval.embedder import embed_texts
+from src.ingestion.build_index import build_index
 from src.retrieval.retriever import hybrid_retrieve, retrieve, retrieve_reranked
 from src.utils.logging_config import configure_logging
 
@@ -53,17 +50,6 @@ STRATEGIES = {
     "hybrid": lambda q: hybrid_retrieve(q, top_k=3),
     "reranked": lambda q: retrieve_reranked(q, top_k=3),
 }
-
-
-def _ingest_fresh_corpus() -> None:
-    """Rebuilds the real chroma_db/ index from data/raw, so every strategy is
-    benchmarked against the exact same, up-to-date corpus."""
-    vector_store.reset_collection()
-    docs = load_documents("data/raw")
-    records = chunk_documents(docs)
-    embeddings = embed_texts([r["text"] for r in records])
-    collection = vector_store.get_collection()
-    vector_store.add_chunks(collection, records, embeddings)
 
 
 def _benchmark_strategy(name: str, retrieve_fn) -> dict:
@@ -103,7 +89,7 @@ def main() -> None:
     configure_logging()
 
     logger.info("Ingesting fresh corpus into chroma_db/ for a fair, consistent benchmark...")
-    _ingest_fresh_corpus()
+    build_index()
 
     results = []
     for name, retrieve_fn in STRATEGIES.items():

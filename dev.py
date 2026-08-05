@@ -44,7 +44,7 @@ def _c(text: str, color: str) -> str:
     return f"{color}{text}{_Color.RESET}" if _supports_color() else text
 
 TRACK_B_UNIT_FILES = ["tests/test_chunker.py"]
-TRACK_B_INTEGRATION_FILES = ["tests/test_ingestion_pipeline_integration.py"]
+TRACK_B_INTEGRATION_FILES = ["tests/test_ingestion_pipeline_integration.py", "tests/test_build_index.py"]
 
 TRACK_C_FILES = ["tests/test_retrieval.py", "tests/test_hybrid_retriever.py", "tests/test_reranker.py"]
 

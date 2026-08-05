@@ -1,0 +1,35 @@
+# Secrets - never bake into the image. Render injects real env vars at
+# runtime; require_env() (src/utils/env.py) reads os.environ either way.
+.env
+.env.test
+.env.test.example
+
+# Local dev/runtime state - not part of the image; some of these
+# (chroma_db/, data/flashcards.db*) get rebuilt or start fresh inside the
+# image instead (see Dockerfile).
+.venv
+chroma_db/
+data/flashcards.db*
+data/processed/*
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+
+# Local eval history - not needed for the running app.
+evals/ragas_runs/*
+evals/retrieval_runs/*
+
+# Dev/repo-only content with no runtime purpose.
+# NOTE: README.md is NOT excluded - pyproject.toml's readme = "README.md"
+# means hatchling needs it present in the build context, or `uv sync`
+# (which builds this project as a local package) fails at image build time.
+.git/
+.github/
+.claude/
+tests/
+docs/
+CLAUDE.md
+uploads/
+outputs/
+.python-version

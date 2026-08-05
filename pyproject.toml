@@ -58,6 +58,17 @@ addopts = "-v"
 #     the pydantic<2.11 pin above, not suppressed.
 # If either regresses (e.g. a future Python or dependency upgrade), fix the
 # actual incompatibility again rather than reaching straight for a filter.
+#
+# One exception (Concept 41): sentence-transformers==3.0.1 has invalid
+# regex escape sequences (\g, \d, \_) in its own source across three files
+# (SentenceEvaluator.py, model_card.py, DenoisingAutoEncoderLoss.py) -
+# upstream bug, reported May 2024 (github.com/UKPLab/sentence-transformers
+# issue #2687), not fixable from our code, and no confirmed fixed release
+# to upgrade to instead. Genuinely a suppress-not-fix case, unlike the
+# chromadb/pydantic situation above.
+filterwarnings = [
+    "ignore::SyntaxWarning:sentence_transformers",
+]
 markers = [
     "integration: touches a real embedding model, Chroma, or SQLite - still never a live LLM call. Run with -m integration; skip with -m 'not integration'.",
 ]

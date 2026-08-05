@@ -7,6 +7,10 @@ requires-python = ">=3.11"
 license = { file = "LICENSE" }
 dependencies = [
     "python-dotenv==1.0.1",
+    "torch",  # pinned to the CPU-only build via [tool.uv.sources]/[[tool.uv.index]] below - must be
+              # declared directly here, not left purely transitive via sentence-transformers, for
+              # uv to actually apply that source override (found via a live failure: nvidia-cuda-*
+              # packages were still downloading with only the sources-table entry present).
     "sentence-transformers==3.0.1",
     "chromadb==0.5.5",
     "posthog<3.0.0",  # chromadb 0.5.5's telemetry code breaks against posthog>=3.0's new capture() signature
@@ -37,6 +41,22 @@ dev = [
     "pytest-cov==5.0.0",
     "ruff==0.6.9",
 ]
+
+# torch (needed by sentence-transformers) defaults to the full CUDA-enabled
+# wheel even though this project is CPU-only (CLAUDE.md hard constraint) -
+# that wheel's bundled CUDA runtime libraries get loaded into memory on
+# import regardless of whether a GPU is present, which is what blew past
+# Render's free-tier 512MB limit on the first live deploy (Concept 43 -
+# found via a real OOM failure, not guessed). Forcing the CPU-only build
+# (uv's own documented pattern for exactly this case) cuts torch's resident
+# memory dramatically since none of the CUDA libraries are even present.
+[tool.uv.sources]
+torch = [{ index = "pytorch-cpu" }]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
 
 [build-system]
 requires = ["hatchling"]

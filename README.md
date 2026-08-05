@@ -133,12 +133,18 @@ uv run streamlit run src/gui/streamlit_app.py
 
 `API_BASE_URL` in `.env` controls which API it talks to — point it at your local `http://localhost:8000` (default) or at `https://lightyear-ai.onrender.com` to demo against the live deploy (expect a cold-start delay on the first call if it's been idle). The app opens on a login screen using the same `ADMIN_USERNAME`/`ADMIN_PASSWORD` as the API — credentials are verified by calling the real `/stats` route, not re-checked locally.
 
-**Running both together:** the GUI needs the API running somewhere, so normally that's two terminals (`uvicorn` in one, `streamlit run` in the other). `run_local.py` starts both from a single command and stops both on one Ctrl+C:
+**Running both together:** the GUI needs the API running somewhere, so normally that's two terminals (`uvicorn` in one, `streamlit run` in the other). `run_local.py` starts what you ask for from one command and stops it all on one Ctrl+C - API only by default (local uvicorn), GUI opt-in, Docker opt-in as an alternative backend:
 
 ```bash
 uv sync --extra dev --extra gui
-uv run python run_local.py
+
+uv run python run_local.py                  # uvicorn only (default)
+uv run python run_local.py --gui             # uvicorn + Streamlit
+uv run python run_local.py --docker          # docker build + run, API only
+uv run python run_local.py --docker --gui    # docker + Streamlit
 ```
+
+`--docker` runs the real `Dockerfile` image (closer to what Render runs) instead of local uvicorn - slower to start, no `--reload`, but a better smoke test before pushing.
 
 ## License
 

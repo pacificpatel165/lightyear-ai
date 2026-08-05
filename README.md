@@ -44,11 +44,12 @@ cd lightyear-ai
 
 # create environment (uv, recommended)
 uv sync --extra dev
+uv sync --extra dev --extra gui   # add --extra gui too if you also want the Streamlit app
 
 # — or with plain venv/pip —
 python3.11 -m venv .venv
 source .venv/bin/activate      # or .venv\Scripts\activate on Windows
-pip install -e ".[dev]"        # or: pip install -r requirements.txt
+pip install -e ".[dev]"        # or: pip install -e ".[dev,gui]"
 
 # configure API keys + admin credentials
 cp .env.example .env
@@ -120,6 +121,17 @@ curl -i -u "$ADMIN_USERNAME:$ADMIN_PASSWORD" https://lightyear-ai.onrender.com/s
 ```
 
 If the service has been idle 15+ minutes it's spun down on the free tier — the first request eats a 30-60s cold start regardless of auth. Use the dashboard's **Suspend** action to take it fully offline between demo sessions.
+
+### Streamlit GUI (local, Track G)
+
+A local-only GUI (`src/gui/streamlit_app.py`) for generating quizzes, creating/reviewing flashcards, checking recommendations, and viewing stats — a real HTTP client of the FastAPI app, not a shortcut around it (see `docs/decisions.md`, Concept 48). Requires the API to be running somewhere it can reach.
+
+```bash
+uv sync --extra gui                        # installs streamlit + requests, one-time
+uv run streamlit run src/gui/streamlit_app.py
+```
+
+`API_BASE_URL` in `.env` controls which API it talks to — point it at your local `http://localhost:8000` (default) or at `https://lightyear-ai.onrender.com` to demo against the live deploy (expect a cold-start delay on the first call if it's been idle). The app opens on a login screen using the same `ADMIN_USERNAME`/`ADMIN_PASSWORD` as the API — credentials are verified by calling the real `/stats` route, not re-checked locally.
 
 ## License
 

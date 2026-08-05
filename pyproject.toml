@@ -41,6 +41,17 @@ dev = [
     "pytest-cov==5.0.0",
     "ruff==0.6.9",
 ]
+# Track G, Concept 49 - kept as its own extra (not a core dependency) since
+# the Streamlit GUI is a local-only client of the API, not something the
+# Docker image/Render deploy needs to run. `requests` is almost certainly
+# already present transitively (groq/google-generativeai pull it in), but
+# declared directly here since src/gui imports it by name - same "don't
+# leave a real dependency purely implicit" reasoning as torch/pydantic
+# above.
+gui = [
+    "streamlit>=1.38,<2.0",
+    "requests>=2.31,<3.0",
+]
 
 # torch (needed by sentence-transformers) defaults to the full CUDA-enabled
 # wheel even though this project is CPU-only (CLAUDE.md hard constraint) -

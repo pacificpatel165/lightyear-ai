@@ -85,7 +85,7 @@ User-initiated pivot after Track F: rather than investing further in permanent h
 Rough shape (renumbered to 47-51 after Track F's Concept 46 addition):
 47. Streamlit basics — what it is, why it fits "lightweight local GUI" better than Gradio, a custom HTML/JS frontend, or a desktop toolkit; session state / rerun model ✅
 48. Design: password gate (reuses ADMIN_USERNAME/ADMIN_PASSWORD) → sidebar app shell (Quiz, Flashcards, Review, Recommendations, Stats) with a persistent health-status dot. Calls the FastAPI app over HTTP with Basic Auth (not direct src/ function calls) — a deliberate clean-architecture-over-performance choice, since this isn't a commercial tool. See docs/decisions.md. ✅
-49. Code: minimal working Streamlit app wired to the running API (`GET /health`, `POST /quiz` first)
+49. Code: minimal working Streamlit app wired to the running API (`GET /health`, `POST /quiz` first) ✅ — `src/gui/api_client.py` + `src/gui/streamlit_app.py`, all five views (Quiz, Flashcards, Review, Recommendations, Stats)
 50. Test: whatever is realistically testable here (Streamlit apps are UI-heavy - likely light coverage, mocked `requests` calls for any pure logic pulled out of the app)
 51. Polish/checkpoint — informed by actually using it once built, same "learn from a live run" pattern used throughout this project
 

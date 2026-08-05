@@ -20,6 +20,12 @@ Dated notes: what you learned, what confused you, what you'd do differently. Wri
 **Confused by / open question:** none.
 **Next:** Track F, Concept 41 — code: Dockerfile.
 
+### 2026-08-05 — Track F, Concept 42: deployment — Render free tier, cold starts, what changes vs. local
+**Did:** Web-searched current (2026) Render free-tier specifics rather than trusting stale assumptions - confirmed 750 instance-hours/month + 750 build-minutes/month per workspace, auto-spin-down after 15 minutes idle, 30-60s cold start on the next request, fully ephemeral filesystem (wiped on every redeploy/restart/spin-down, not just redeploys), and native Dockerfile support (point Render at the repo, it builds and runs it). Worked through what each of these means concretely for this project: `data/flashcards.db` is genuinely temporary on the free tier - wiped on spin-down, not just redeploy, so any flashcards created through a live demo won't survive an idle gap; `chroma_db/` doesn't have this problem since Concept 41 already bakes it into the image at build time; the baked-in embedding model avoids a network *download* on cold start but still has to load from disk into memory in the actual serving process (build-time pre-warming happens in a separate, throwaway process), so cold start is still real, not already optimized away.
+**Learned:** Corrected my own math with the user mid-discussion - free-tier instance-hours are consumed only while the service is actually running, not while spun down, so "750 hours ~= 31 days" overstates the real cost for a genuinely low-traffic personal demo (spin-down handles that naturally). The separate, still-valid concern is UX, not budget: a 30-60s cold start after any 15-minute gap fights the goal of a reliably-instant public demo regardless of the hour math. Decided with the user: deploy for real once (Concept 43, the actual learning payoff) rather than skip it, but don't treat "stays live forever" as a requirement - consistent with this project's "simulate real practice, not build production infra" stance. Also decided to open a new Track G (local GUI, Streamlit) as the next real direction after Track F wraps up, rather than over-investing in permanent hosting for a $0 demo project.
+**Confused by / open question:** none.
+**Next:** Track F, Concept 43 — deploy and verify the live demo (Render), then Track G kicks off.
+
 ---
 
 ### 2026-08-05 — Track F, Concept 41: Dockerfile

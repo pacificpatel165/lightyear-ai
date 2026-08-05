@@ -1,0 +1,14 @@
+# Local dev convenience - not used by Render (which builds straight from
+# Dockerfile via render.yaml). Exists mainly so `docker compose up` can
+# reuse an already-built image instead of rebuilding every run: compose
+# only builds on the first `up`, or when `--build` is passed explicitly -
+# unlike a bare `docker build && docker run`, which re-validates every
+# layer (mostly cache hits, but not free) on every single invocation.
+services:
+  api:
+    build: .
+    image: lightyear-ai
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env

@@ -5,16 +5,21 @@ together, one Ctrl+C stops everything. Project tooling, not a numbered
 concept - same category as dev.py, but for actually running the app
 rather than running tests/spikes against it.
 
-Default backend is local uvicorn (fast, --reload works); --docker builds
-and runs the real Dockerfile image instead, closer to what Render actually
-runs, at the cost of a slower start and no live-reload. The GUI is opt-in
+Default backend is local uvicorn (fast, --reload works); --docker runs the
+real Dockerfile image via `docker compose` instead, closer to what Render
+actually runs. Compose only builds on the very first `up` (or whenever you
+pass --build) - it does NOT rebuild on every run, unlike a bare
+`docker build && docker run`, which re-validates every layer (mostly cache
+hits, but not free) every single time. Pass --build after you've actually
+changed code/dependencies; leave it off otherwise. The GUI is opt-in
 either way via --gui, since day-to-day API work doesn't need it running.
 
 Usage:
-    uv run python run_local.py                   # uvicorn only (default)
-    uv run python run_local.py --gui             # uvicorn + Streamlit
-    uv run python run_local.py --docker          # Docker build + run, API only
-    uv run python run_local.py --docker --gui    # Docker + Streamlit
+    uv run python run_local.py                     # uvicorn only (default)
+    uv run python run_local.py --gui                # uvicorn + Streamlit
+    uv run python run_local.py --docker              # docker compose up, API only
+    uv run python run_local.py --docker --build       # force a rebuild first
+    uv run python run_local.py --docker --gui        # docker compose + Streamlit
 
 Requires: uv sync --extra dev --extra gui (gui extra only needed for --gui)
 """
@@ -24,9 +29,6 @@ from __future__ import annotations
 import argparse
 import subprocess
 import sys
-
-DOCKER_IMAGE_TAG = "lightyear-ai"
-DOCKER_PORT = 8000
 
 
 def _parse_args() -> argparse.Namespace:
@@ -39,7 +41,13 @@ def _parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--docker",
         action="store_true",
-        help="Run the API via `docker build` + `docker run` instead of local uvicorn.",
+        help="Run the API via `docker compose up` instead of local uvicorn.",
+    )
+    parser.add_argument(
+        "--build",
+        action="store_true",
+        help="With --docker, force a rebuild (docker compose up --build). "
+        "Ignored without --docker. Only needed after real code/dependency changes.",
     )
     parser.add_argument(
         "--gui",
@@ -54,22 +62,17 @@ def _start_uvicorn() -> subprocess.Popen:
     return subprocess.Popen([sys.executable, "-m", "uvicorn", "src.api.main:app", "--reload"])
 
 
-def _start_docker() -> subprocess.Popen:
-    print(f"Building Docker image ({DOCKER_IMAGE_TAG})...")
-    build = subprocess.run(["docker", "build", "-t", DOCKER_IMAGE_TAG, "."])
-    if build.returncode != 0:
-        print("Docker build failed - see output above.")
-        sys.exit(1)
+def _start_docker_compose(build: bool) -> subprocess.Popen:
+    cmd = ["docker", "compose", "up"]
+    if build:
+        cmd.append("--build")
+    print(f"Starting API: docker compose (:8000{', rebuilding first' if build else ''})...")
+    return subprocess.Popen(cmd)
 
-    print(f"Starting API: Docker container (:{DOCKER_PORT})...")
-    return subprocess.Popen(
-        [
-            "docker", "run", "--rm",
-            "-p", f"{DOCKER_PORT}:8000",
-            "--env-file", ".env",
-            DOCKER_IMAGE_TAG,
-        ]
-    )
+
+def _stop_docker_compose() -> None:
+    print("Stopping API: docker compose down...")
+    subprocess.run(["docker", "compose", "down"])
 
 
 def _start_streamlit() -> subprocess.Popen:
@@ -80,7 +83,7 @@ def _start_streamlit() -> subprocess.Popen:
 def main() -> None:
     args = _parse_args()
 
-    processes = [_start_docker() if args.docker else _start_uvicorn()]
+    processes = [_start_docker_compose(args.build) if args.docker else _start_uvicorn()]
     if args.gui:
         processes.append(_start_streamlit())
 
@@ -96,6 +99,11 @@ def main() -> None:
                 process.terminate()
         for process in processes:
             process.wait()
+        if args.docker:
+            # docker compose up's own Ctrl+C stops the containers but
+            # doesn't remove them - an explicit `down` matches the up/down
+            # lifecycle and avoids leftover stopped containers piling up.
+            _stop_docker_compose()
 
 
 if __name__ == "__main__":

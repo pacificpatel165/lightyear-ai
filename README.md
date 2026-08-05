@@ -138,13 +138,14 @@ uv run streamlit run src/gui/streamlit_app.py
 ```bash
 uv sync --extra dev --extra gui
 
-uv run python run_local.py                  # uvicorn only (default)
-uv run python run_local.py --gui             # uvicorn + Streamlit
-uv run python run_local.py --docker          # docker build + run, API only
-uv run python run_local.py --docker --gui    # docker + Streamlit
+uv run python run_local.py                     # uvicorn only (default)
+uv run python run_local.py --gui                # uvicorn + Streamlit
+uv run python run_local.py --docker              # docker compose up, API only
+uv run python run_local.py --docker --build       # force a rebuild first
+uv run python run_local.py --docker --gui        # docker compose + Streamlit
 ```
 
-`--docker` runs the real `Dockerfile` image (closer to what Render runs) instead of local uvicorn - slower to start, no `--reload`, but a better smoke test before pushing.
+`--docker` runs the real `Dockerfile` image (via `docker-compose.yml`, closer to what Render runs) instead of local uvicorn - slower to start, no `--reload`, but a better smoke test before pushing. Compose only builds on the first `up`; it reuses the existing image on later runs unless you pass `--build`, so day-to-day `--docker` use doesn't rebuild every time.
 
 ## License
 

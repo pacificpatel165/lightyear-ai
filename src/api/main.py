@@ -20,18 +20,38 @@ Guardrails (Concept 39, per the Concept 38 design checkpoint):
   - Cost/quota tracking: /stats exposes src/generation/llm_client.py's
     real-call counters.
 
+Auth (Concept 46 - added after the real Render deploy went live and became
+a genuinely public URL sitting in front of a personal Groq/Gemini API key):
+  - HTTP Basic Auth on every route except /health (Render's own health
+    check polls /health with no credentials - it must stay open or Render
+    would report the service unhealthy and stop routing to it).
+  - Deliberately NOT a per-user account system - single shared admin
+    credential (ADMIN_USERNAME/ADMIN_PASSWORD, via src/utils/env.py's
+    require_env(), same as every other secret in this project). This is a
+    single-user demo, not a multi-tenant product - see docs/decisions.md
+    for why this supersedes the Concept 34 "no auth for v1" call rather
+    than layering something heavier (OAuth, per-key quotas) on top of it.
+  - The rate limiter alone was not enough: at 10 req/60s per IP, a single
+    unauthenticated caller hammering the limit for 24h could exhaust the
+    entire 14,400/day Groq free-tier quota by itself.
+
 Run locally with:
     uv run uvicorn src.api.main:app --reload
 Interactive docs (auto-generated from these Pydantic models) at /docs.
+Basic Auth applies to /docs' "Try it out" calls too, since those hit the
+same protected routes - ADMIN_USERNAME/ADMIN_PASSWORD must be set locally
+(see .env.example) or every protected call returns 401.
 """
 
 from __future__ import annotations
 
 import logging
+import secrets
 import time
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import APIRouter, Depends, FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse
+from fastapi.security import HTTPBasic, HTTPBasicCredentials
 from pydantic import BaseModel, Field
 
 from src.api import rate_limit
@@ -45,12 +65,40 @@ from src.generation.prompt import NO_CONTEXT_MESSAGE, build_prompt, validate_cit
 from src.generation.session import add_turn, build_retrieval_query, format_history_for_prompt
 from src.generation.structured_output import StructuredOutputError
 from src.retrieval.retriever import retrieve_configured
+from src.utils.env import require_env
 from src.utils.logging_config import configure_logging
 
 logger = logging.getLogger(__name__)
 configure_logging()
 
 app = FastAPI(title="LightYear AI", version="0.1.0")
+
+_security = HTTPBasic()
+
+
+def _verify_credentials(credentials: HTTPBasicCredentials = Depends(_security)) -> None:
+    """Concept 46 guardrail - shared admin credential, checked with a constant-time
+    compare (secrets.compare_digest) so response timing can't leak how many
+    characters matched."""
+    correct_username = require_env("ADMIN_USERNAME")
+    correct_password = require_env("ADMIN_PASSWORD")
+
+    username_ok = secrets.compare_digest(credentials.username, correct_username)
+    password_ok = secrets.compare_digest(credentials.password, correct_password)
+
+    if not (username_ok and password_ok):
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid credentials",
+            headers={"WWW-Authenticate": "Basic"},
+        )
+
+
+# Every route except /health lives on this router - grouping the auth
+# dependency here (rather than repeating dependencies=[...] on each route)
+# means a new route added later is protected by default, not by remembering
+# to add auth to it individually.
+protected = APIRouter(dependencies=[Depends(_verify_credentials)])
 
 
 @app.middleware("http")
@@ -118,16 +166,18 @@ class ReviewRequest(BaseModel):
 
 @app.get("/health")
 def health() -> dict:
+    # Deliberately NOT on the `protected` router - Render's health check
+    # polls this with no credentials, so it must stay open (Concept 46).
     return {"status": "ok"}
 
 
-@app.get("/stats")
+@protected.get("/stats")
 def stats() -> dict:
     """Quota/cost visibility (Concept 39) - real LLM calls per provider, this process only."""
     return {"llm_calls": llm_client.get_call_counts()}
 
 
-@app.post("/ask", response_model=AskResponse)
+@protected.post("/ask", response_model=AskResponse)
 def ask(request: AskRequest) -> AskResponse:
     history = [turn.model_dump() for turn in request.history]
 
@@ -149,7 +199,7 @@ def ask(request: AskRequest) -> AskResponse:
     return AskResponse(answer=answer, history=history, hallucinated_citations=hallucinated)
 
 
-@app.post("/quiz", response_model=QuizQuestion)
+@protected.post("/quiz", response_model=QuizQuestion)
 def quiz(request: TopicRequest) -> QuizQuestion:
     try:
         return generate_quiz_question(request.topic)
@@ -159,7 +209,7 @@ def quiz(request: TopicRequest) -> QuizQuestion:
         raise HTTPException(status_code=502, detail=str(exc)) from exc
 
 
-@app.post("/flashcards", response_model=FlashcardResponse)
+@protected.post("/flashcards", response_model=FlashcardResponse)
 def create_flashcard(request: TopicRequest) -> FlashcardResponse:
     try:
         card = generate_flashcard(request.topic)
@@ -174,12 +224,12 @@ def create_flashcard(request: TopicRequest) -> FlashcardResponse:
     )
 
 
-@app.get("/flashcards/due")
+@protected.get("/flashcards/due")
 def flashcards_due() -> list[dict]:
     return flashcard_store.get_due_flashcards()
 
 
-@app.post("/flashcards/{card_id}/review")
+@protected.post("/flashcards/{card_id}/review")
 def review_flashcard(card_id: int, request: ReviewRequest) -> dict:
     try:
         return flashcard_store.review_flashcard(card_id, request.grade)
@@ -187,6 +237,11 @@ def review_flashcard(card_id: int, request: ReviewRequest) -> dict:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
 
 
-@app.get("/recommendations")
+@protected.get("/recommendations")
 def recommendations() -> list[dict]:
     return get_recommendations()
+
+
+# Registered last so every route above is defined on `protected` before it's
+# mounted onto the app.
+app.include_router(protected)

@@ -14,6 +14,38 @@ Dated notes: what you learned, what confused you, what you'd do differently. Wri
 
 ---
 
+### 2026-08-05 — Track F, Concept 46: HTTP Basic Auth (Track F reopened, coverage also wrapped up)
+**Did:** Wrapped up the code-coverage follow-up from Concept 44/45 first - `.coverage`/`htmlcov/`/`coverage.xml` gitignored, `--cov=src --cov-report=term-missing` added to CI, and a `[tool.coverage.run]` `omit` list added to `pyproject.toml` excluding deliberately-untested Track S/spike/CLI files so the percentage reflects real gaps (confirmed locally: noisy 64% total became a real 91%). Then, prompted directly by having the live Render URL open in a browser: added HTTP Basic Auth (`src/api/main.py`'s new `_verify_credentials` dependency, applied via a `protected` APIRouter) on every route except `/health`. Added `ADMIN_USERNAME`/`ADMIN_PASSWORD` to `.env.example` and `render.yaml` (`sync: false`). Added `tests/test_api_auth.py` as a dedicated suite for the auth mechanism itself (missing/wrong/correct credentials, `/health` staying open), and gave `tests/test_api.py` an autouse `dependency_overrides` fixture so its existing route-logic tests don't have to pass credentials on every call.
+
+**Learned:** `dependency_overrides` is the clean way to bypass a FastAPI dependency in tests that aren't testing that dependency - much better than editing every existing test to pass an `auth=(...)` tuple, and it keeps the "route logic" tests and "auth mechanism" tests honestly separated into two files with two different concerns. Also: a single unauthenticated caller sitting inside the existing rate limiter's own limits (10 req/60s) could still burn the *entire* daily Groq quota (14,400/day) within 24 hours by itself - rate limiting caps volume, it doesn't answer "who's allowed at all." Those are different guardrails solving different problems, and the project only had one of them.
+
+**Confused by / open question:** Whether Render's Blueprint sync will auto-detect the two new `envVars` entries in `render.yaml` on the next push, or whether they need to be added manually via the dashboard's Environment tab first - noted in `render.yaml`'s comments as something to check on the next real deploy, not yet verified live.
+
+**Next:** Commit the five files that were sitting unstaged going into this session (`.github/workflows/pytest.yml`, `.gitignore`, `docs/learning-log.md`, `docs/learning-plan.md`, `pyproject.toml`) alongside this session's auth changes, redeploy to Render with the new admin credentials set, verify `/health` still returns 200 with no credentials and `/ask` returns 401 without them, then move on to Track G (Streamlit GUI, renumbered to Concepts 47-51).
+
+---
+
+### 2026-08-05 — Track F, Concept 44 & 45: CI + final retrospective (Track F closes here)
+**Did (Concept 44):** Added `.github/workflows/pytest.yml` ("LightYear AI · PyTest Suite") - runs the full test suite (all 134 tests, including `@pytest.mark.integration`) on every push/PR, no secrets needed since every LLM-touching test is already mocked and the integration tests only exercise the local embedding model + a throwaway Chroma/SQLite instance. Verified green on GitHub Actions after push. Deferred code coverage reporting - `pytest-cov` is already a dev dependency, so it's a cheap follow-up (`--cov=src --cov-report=term-missing` + one CI line) whenever it's actually wanted, not something to chase for its own sake right now.
+
+**Retrospective (Concept 45) - the whole project, not just Track F:**
+
+The build order (spike first, then deepen layer by layer - Track S, then B/C/D/E/F) held up well as a sequencing choice. Having a crude end-to-end loop working early (Track S) meant every later concept had a real, running system to plug into and compare against, rather than integrating five polished-in-isolation layers for the first time at the end.
+
+The single most repeated pattern across the *entire* project, across every track, was "verify against real behavior, don't trust the researched/assumed number" - first surfaced hard with the Gemini free-tier quota being 20/day instead of the researched 250/day (Track D era), then again and again: the BM25 tokenizer bug, the Concept 28 schema-echo bug, the Python 3.14/ragas asyncio wall (three distinct failure modes before the real fix - downgrading to 3.12 - was found), the Render 512MB OOM (diagnosed by reproducing the exact constraint locally instead of guessing), and the `uv sources` override silently not applying to a transitive dependency. None of these were found by reasoning from documentation alone - all found by running the real thing and reading the real error.
+
+Track F specifically was where "simulate real practice, not production" earned its keep as a stated principle rather than just a preamble line - the no-auth call (Concept 34), the hand-rolled rate limiter instead of a library (Concept 39), and the "deploy once, don't chase permanent uptime" decision (Concept 42) were all real scope cuts made deliberately, not corners cut by accident.
+
+The dev.py tooling detour (outside the numbered concepts) turned into one of the more genuinely reusable artifacts of the whole project - iterated twice on direct feedback (CLI flags -> config file -> track-grouped config file) into something that's actually been used continuously since, across Tracks D/E/F.
+
+**What surprised me most:** how much of Track F's real difficulty was environment/infrastructure friction (Python version walls, CUDA wheel bloat, Docker build-context gotchas, `.env` quoting differences between `python-dotenv` and `docker run --env-file`) rather than application logic - a useful, honest data point for what "productionizing" actually costs relative to building the features themselves.
+
+**Confused by / open question:** Render's Suspend-vs-autoDeploy interaction (noted in the Concept 43 entry) remains genuinely untested.
+
+**Next:** Track F is done. Track G (new, user-initiated pivot) - a lightweight local Streamlit GUI for quiz generation, grounded on real astronomy corpus data, run entirely locally rather than deployed. Concept numbering and shape to be sketched at the start of that track's first session.
+
+---
+
 ### 2026-08-04 — Track F, Concept 40: containerization — Docker basics
 **Did:** Concept-only, no code yet (Concept 41 writes the Dockerfile) - kept brief since Docker itself was already familiar going in. Anchored the "why" to this project specifically rather than general container theory: this session hit a real chain of environment-dependent bugs (chromadb/posthog pinning, the Python 3.14->3.12 downgrade to fix ragas's asyncio incompatibility, the pydantic<2.11 pin) - a Dockerfile freezes the exact working combination (Python 3.12, pinned deps) so the Render deploy in Concept 42 starts from a known-good image instead of re-discovering these same fights on a different machine. CPU-only keeps the base image simple (`python:3.12-slim`, no CUDA/GPU passthrough). Flagged one real decision for Concept 41: `sentence-transformers`' model download and Chroma's local persistence directory both need a deliberate choice (bake into the image vs. mount as a volume) rather than being discovered as a cold-start surprise on Render.
 **Learned:** n/a - review, not new material.

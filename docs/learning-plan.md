@@ -61,19 +61,33 @@ Sequencing choice: **spike first, then deepen** (not fully depth-first). We buil
 32. Code + test: recommendations
 33. Checkpoint
 
-## Track F — Productionization & deployment (Phase 5)
-34. API design basics — REST, FastAPI routing/schemas
-35. Code + test: FastAPI endpoints wrapping the pipeline
-36. Evaluation harness — what RAGAS actually measures (faithfulness, answer relevance, context precision)
-37. Code: eval script logging dated runs to `evals/ragas_runs/`
-38. Observability & guardrails — logging, rate limiting, input sanitization, cost tracking
-39. Code: add logging/guardrails
-40. Containerization — Docker basics, why it matters for reproducible deploys
-41. Code: Dockerfile
-42. Deployment — Render free tier, cold starts, what changes vs. local
-43. Deploy and verify the live demo
-44. (Optional) CI basics — GitHub Actions running `pytest` on push
-45. Final end-to-end check against the deployed API + retrospective in `docs/learning-log.md`
+## Track F — Productionization & deployment (Phase 5) — reopened 2026-08-05 (Concept 46)
+34. API design basics — REST, FastAPI routing/schemas ✅
+35. Code + test: FastAPI endpoints wrapping the pipeline ✅
+36. Evaluation harness — what RAGAS actually measures (faithfulness, answer relevance, context precision) ✅
+37. Code: eval script logging dated runs to `evals/ragas_runs/` ✅
+38. Observability & guardrails — logging, rate limiting, input sanitization, cost tracking ✅
+39. Code: add logging/guardrails ✅
+40. Containerization — Docker basics, why it matters for reproducible deploys ✅
+41. Code: Dockerfile ✅
+42. Deployment — Render free tier, cold starts, what changes vs. local ✅
+43. Deploy and verify the live demo ✅ — live at lightyear-ai.onrender.com (Suspend when not actively demoing, see docs/decisions.md)
+44. (Optional) CI basics — GitHub Actions running `pytest` on push ✅
+45. Final end-to-end check against the deployed API + retrospective in `docs/learning-log.md` ✅
+46. Auth guardrail — the live deploy made Concept 34's "no auth for v1" call a real risk (public URL + personal API key), not a hypothetical one. HTTP Basic Auth added on every route except `/health`. ✅ — see `docs/decisions.md` for the full design rationale (why Basic Auth over an API key header, why a shared credential and not per-user accounts/OAuth).
+
+---
+
+## Track G — Local GUI (Phase 6, added 2026-08-05)
+
+User-initiated pivot after Track F: rather than investing further in permanent hosting for a $0 demo, build a lightweight, purely local GUI on top of the existing pipeline - specifically for generating astronomy quiz questions grounded in the real corpus (`data/raw/*.txt`, already the same source `generate_quiz_question()` uses). Framework: Streamlit, calling directly into existing `src/features`/`src/generation` functions - no need to route through the FastAPI layer for a single-user local tool, though that's worth revisiting if Track G ever grows a reason to.
+
+Rough shape (renumbered to 47-51 after Track F's Concept 46 addition; to be finalized as Concept 47 - Learn/Design - at the start of the first Track G session, following the same one-concept-at-a-time loop):
+47. Streamlit basics — what it is, why it fits "lightweight local GUI" better than a custom HTML/JS frontend or a desktop toolkit, session state model
+48. Design: what the GUI actually needs to do (topic input → generate quiz → show question/options/explanation → reveal answer; likely also surfacing flashcard creation and recommendations, TBD)
+49. Code: minimal working Streamlit app wired to `generate_quiz_question()`
+50. Test: whatever is realistically testable here (Streamlit apps are UI-heavy - likely light coverage, mocked LLM calls for any pure logic pulled out of the app)
+51. Polish/checkpoint — informed by actually using it once built, same "learn from a live run" pattern used throughout this project
 
 ---
 

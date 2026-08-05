@@ -4,10 +4,17 @@
 # that auto-deploys via autoDeploy: true (rebuilds from the Dockerfile,
 # Concept 41).
 #
-# Secrets (GROQ_API_KEY, GEMINI_API_KEY) use sync: false - Render prompts
-# for these once at Blueprint creation and stores them itself, they are
-# NEVER written into this file or git. Everything else mirrors .env.example
-# and is safe to commit since none of it is a secret.
+# Secrets (GROQ_API_KEY, GEMINI_API_KEY, ADMIN_USERNAME, ADMIN_PASSWORD) use
+# sync: false - Render prompts for these once at Blueprint creation and
+# stores them itself, they are NEVER written into this file or git.
+# Everything else mirrors .env.example and is safe to commit since none of
+# it is a secret.
+#
+# ADMIN_USERNAME/ADMIN_PASSWORD (Concept 46) gate every route except
+# /health with HTTP Basic Auth. If this Blueprint was created before
+# Concept 46, Render won't auto-prompt for these on a plain push - add them
+# manually once via the service's Environment tab in the Render dashboard,
+# using real values (NOT .env.example's admin/changeme placeholders).
 #
 # healthCheckPath: /health (Concept 35) is what Render polls for
 # zero-downtime deploys - a new instance must answer this successfully
@@ -26,6 +33,10 @@ services:
       - key: GROQ_API_KEY
         sync: false
       - key: GEMINI_API_KEY
+        sync: false
+      - key: ADMIN_USERNAME
+        sync: false
+      - key: ADMIN_PASSWORD
         sync: false
       - key: GROQ_MODEL
         value: llama-3.1-8b-instant

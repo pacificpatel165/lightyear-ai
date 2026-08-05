@@ -93,6 +93,21 @@ markers = [
     "integration: touches a real embedding model, Chroma, or SQLite - still never a live LLM call. Run with -m integration; skip with -m 'not integration'.",
 ]
 
+# --- coverage (pytest-cov / coverage.py) ---
+[tool.coverage.run]
+source = ["src"]
+# Excludes files that are deliberately untested, not accidentally untested:
+# Track S spike scripts and CLI demo entrypoints skip formal tests on
+# purpose (docs/learning-plan.md's Track S note) - counting them as
+# "missing coverage" would make the number noisy rather than meaningful.
+# Real application code (e.g. groq_client.py/gemini_client.py's lower
+# coverage) is NOT omitted here - that's an honest gap, not a convention.
+omit = [
+    "src/*/spike_*.py",
+    "src/ingestion/sample_data.py",
+    "src/retrieval/retrieval_benchmark.py",
+]
+
 # --- ruff (lint/format) ---
 [tool.ruff]
 line-length = 100

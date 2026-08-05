@@ -50,9 +50,12 @@ python3.11 -m venv .venv
 source .venv/bin/activate      # or .venv\Scripts\activate on Windows
 pip install -e ".[dev]"        # or: pip install -r requirements.txt
 
-# configure API keys
+# configure API keys + admin credentials
 cp .env.example .env
-# then fill in GEMINI_API_KEY (and optionally GROQ_API_KEY) in .env
+# fill in GROQ_API_KEY (default generation provider - free tier, 14,400 req/day)
+# and optionally GEMINI_API_KEY (secondary/spot-check provider)
+# also set ADMIN_USERNAME / ADMIN_PASSWORD to real values (not the
+# admin/changeme placeholders) - these gate the API, see "Running" below
 ```
 
 `pyproject.toml` is the source of truth for dependencies and tool config (pytest, ruff); `requirements.txt` is kept as a plain-pip fallback and should be regenerated (`uv export --format requirements-txt > requirements.txt` or `pip freeze > requirements.txt`) whenever `pyproject.toml` dependencies change.
@@ -62,13 +65,61 @@ cp .env.example .env
 Unit tests live next to what they test conceptually (`tests/test_ingestion.py`, `tests/test_retrieval.py`, etc.); integration tests exercise the full ask-a-question loop against a small fixture corpus with the LLM mocked, so running the suite doesn't burn free-tier API quota.
 
 ```bash
-pytest                 # run the full suite
-pytest --cov=src       # with coverage
+pytest                                       # run the full suite
+pytest --cov=src --cov-report=term-missing   # with coverage
 ```
 
 ## Running
 
-Not yet implemented — this section will be filled in once the first ingestion/retrieval/generation scripts land (see `docs/architecture.md`, Phase 1-3).
+The API (`src/api/main.py`) is guarded by HTTP Basic Auth on every route except `/health` (see `docs/decisions.md`, Concept 46) — set `ADMIN_USERNAME`/`ADMIN_PASSWORD` in `.env` before running locally, or every protected call returns `401`.
+
+### Local (no Docker)
+
+```bash
+uv run uvicorn src.api.main:app --reload
+```
+
+```bash
+curl -i http://localhost:8000/health                                      # 200, no auth needed
+curl -i http://localhost:8000/stats                                       # 401
+curl -i -u "$ADMIN_USERNAME:$ADMIN_PASSWORD" http://localhost:8000/stats  # 200
+```
+
+Interactive docs at `http://localhost:8000/docs` — the page itself loads without credentials, but clicking "Try it out" → "Execute" on a protected route pops the browser's Basic Auth dialog.
+
+Set `SKIP_LLM_CALLS=true` in `.env` while iterating on retrieval/chunking so `/ask`/`/quiz`/`/flashcards` don't burn real LLM quota — `src/generation/llm_client.py` returns a labeled stub instead.
+
+### Docker (local)
+
+The image bakes in the embedding model and the built vector index at build time (see `Dockerfile`), so it needs a rebuild whenever app code or the corpus changes — code edits aren't picked up live the way `--reload` is.
+
+```bash
+docker build -t lightyear-ai .
+docker run -p 8000:8000 --env-file .env lightyear-ai
+```
+
+`--env-file .env` passes `GROQ_API_KEY`/`GEMINI_API_KEY`/`ADMIN_USERNAME`/`ADMIN_PASSWORD` etc. into the container the same way local dev reads them. One gotcha (see `docs/decisions.md`): don't quote values in `.env` — `docker run --env-file` doesn't strip quotes the way `python-dotenv` does, and a quoted value gets passed through corrupted.
+
+Verify the same way as local:
+
+```bash
+curl -i http://localhost:8000/health
+curl -i -u "$ADMIN_USERNAME:$ADMIN_PASSWORD" http://localhost:8000/stats
+```
+
+### Render (live deploy)
+
+Deployed via the checked-in Blueprint (`render.yaml`) at `lightyear-ai.onrender.com`. `autoDeploy: true` means every push to the connected branch rebuilds and redeploys automatically — no manual step beyond `git push`.
+
+Secrets (`GROQ_API_KEY`, `GEMINI_API_KEY`, `ADMIN_USERNAME`, `ADMIN_PASSWORD`) are `sync: false` in `render.yaml` — set with real values once via the service's **Environment** tab in the Render dashboard, never written to the repo. If new `envVars` entries are added to `render.yaml` after the Blueprint already exists (as happened for the admin credentials), check that tab after the next deploy — Render may prompt automatically, or they may need to be added by hand.
+
+```bash
+curl -i https://lightyear-ai.onrender.com/health                                       # 200
+curl -i https://lightyear-ai.onrender.com/stats                                        # 401
+curl -i -u "$ADMIN_USERNAME:$ADMIN_PASSWORD" https://lightyear-ai.onrender.com/stats   # 200
+```
+
+If the service has been idle 15+ minutes it's spun down on the free tier — the first request eats a 30-60s cold start regardless of auth. Use the dashboard's **Suspend** action to take it fully offline between demo sessions.
 
 ## License
 

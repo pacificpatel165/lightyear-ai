@@ -8,6 +8,11 @@ already used in test_quiz.py/test_flashcard.py (mock where a name is
 imported into the module under test, not where it's originally defined).
 No live LLM call, no real DB/embedding I/O - a pure API-layer test, same
 "mock the LLM by default" convention as the rest of the project.
+
+Concept 46 (HTTP Basic Auth) note: these tests bypass auth on purpose via a
+FastAPI dependency_overrides swap below - they're testing route *logic*,
+not the auth mechanism itself. The auth mechanism gets its own dedicated
+tests in tests/test_api_auth.py, which deliberately do NOT use this bypass.
 """
 
 from __future__ import annotations
@@ -34,6 +39,14 @@ def _reset_rate_limit():
     rate_limit.reset()
     yield
     rate_limit.reset()
+
+
+@pytest.fixture(autouse=True)
+def _bypass_auth():
+    # See module docstring - this file tests route logic, not auth.
+    api_main.app.dependency_overrides[api_main._verify_credentials] = lambda: None
+    yield
+    api_main.app.dependency_overrides.clear()
 
 
 def test_health():

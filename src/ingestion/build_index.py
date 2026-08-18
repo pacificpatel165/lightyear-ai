@@ -1,5 +1,7 @@
 """
-Builds the real data/chroma_db/ vector index from data/raw (Track F, Concept 41).
+Builds the real data/chroma_db/ vector index from data/processed (Track F,
+Concept 41; corpus_dir default moved from data/raw to data/processed in
+Track H - see src/ingestion/loader.py's module docstring for why).
 
 Extracted from retrieval_benchmark.py's private _ingest_fresh_corpus()
 helper (Track C, Concept 21) so there's one real, reusable ingestion
@@ -27,7 +29,7 @@ from src.utils.logging_config import configure_logging
 logger = logging.getLogger(__name__)
 
 
-def build_index(corpus_dir: str = "data/raw") -> None:
+def build_index(corpus_dir: str = "data/processed") -> None:
     """Rebuilds the real data/chroma_db/ index from corpus_dir - resets any existing collection first."""
     vector_store.reset_collection()
 

@@ -1,0 +1,79 @@
+"""
+Track H — tests for src/ingestion/convert_web.py.
+
+trafilatura.extract() is mocked throughout, same "mock the external-
+library boundary" reasoning as test_convert_pdf.py - what matters here is
+that convert_web.py wires trafilatura's output through clean_text() and
+writes it to the right place, not whether trafilatura's own extraction
+logic works.
+"""
+
+from __future__ import annotations
+
+from unittest.mock import patch
+
+from src.ingestion import convert_web
+
+
+def test_convert_html_extracts_cleans_and_writes(tmp_path):
+    html_path = tmp_path / "nasa-mars-page.html"
+    html_path.write_text("<html><body>irrelevant - trafilatura is mocked</body></html>")
+    output_dir = tmp_path / "processed"
+
+    with patch.object(convert_web.trafilatura, "extract", return_value="Mars   is red.\n\n\n"):
+        output_path = convert_web.convert_html(html_path, output_dir)
+
+    assert output_path == output_dir / "nasa-mars-page.txt"
+    assert output_path.read_text(encoding="utf-8") == "Mars is red."
+
+
+def test_convert_html_returns_none_and_writes_nothing_when_extraction_finds_no_content(tmp_path):
+    html_path = tmp_path / "js-rendered.html"
+    html_path.write_text("<html><body></body></html>")
+    output_dir = tmp_path / "processed"
+
+    with patch.object(convert_web.trafilatura, "extract", return_value=None):
+        result = convert_web.convert_html(html_path, output_dir)
+
+    assert result is None
+    assert not (output_dir / "js-rendered.txt").exists()
+
+
+def test_convert_all_processes_every_html_file_in_raw_dir(tmp_path):
+    raw_dir = tmp_path / "raw"
+    raw_dir.mkdir()
+    (raw_dir / "a.html").write_text("<html></html>")
+    (raw_dir / "b.html").write_text("<html></html>")
+    (raw_dir / "not-html.txt").write_text("ignore me")
+    output_dir = tmp_path / "processed"
+
+    with patch.object(convert_web.trafilatura, "extract", return_value="Some content."):
+        outputs = convert_web.convert_all(raw_dir, output_dir)
+
+    assert sorted(p.name for p in outputs) == ["a.txt", "b.txt"]
+
+
+def test_convert_all_skips_pages_that_yield_no_content(tmp_path):
+    raw_dir = tmp_path / "raw"
+    raw_dir.mkdir()
+    (raw_dir / "good.html").write_text("GOOD_MARKER")
+    (raw_dir / "empty.html").write_text("EMPTY_MARKER")
+    output_dir = tmp_path / "processed"
+
+    def fake_extract(html: str) -> str | None:
+        return "Some content." if html == "GOOD_MARKER" else None
+
+    with patch.object(convert_web.trafilatura, "extract", side_effect=fake_extract):
+        outputs = convert_web.convert_all(raw_dir, output_dir)
+
+    assert [p.name for p in outputs] == ["good.txt"]
+
+
+def test_convert_all_returns_empty_list_when_no_html_present(tmp_path):
+    raw_dir = tmp_path / "raw"
+    raw_dir.mkdir()
+    output_dir = tmp_path / "processed"
+
+    outputs = convert_web.convert_all(raw_dir, output_dir)
+
+    assert outputs == []

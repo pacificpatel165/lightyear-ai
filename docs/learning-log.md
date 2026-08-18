@@ -14,6 +14,17 @@ Dated notes: what you learned, what confused you, what you'd do differently. Wri
 
 ---
 
+### 2026-08-18 — Track H, Concepts 52-54: raw/processed redesign + offline PDF/web converters
+**Did:** Turned the Track H parking-lot sketch into real, numbered work. Design: `data/raw/` and `data/processed/` swap roles - raw becomes the untouched original source material (PDF/HTML, gitignored), processed becomes the actual corpus (`load_documents()`'s new default, git-tracked). Migrated the 5 existing hand-written `.txt` files from `data/raw/` to `data/processed/`, updated `loader.py` (`_clean()` -> public `clean_text()`, `raw_dir` -> `corpus_dir` param renamed for consistency with `build_index.py`), `build_index.py`'s default, and every test/comment that hardcoded the old path. Added two new offline scripts - `src/ingestion/convert_pdf.py` (pypdf) and `src/ingestion/convert_web.py` (trafilatura) - each reusing `clean_text()` rather than reimplementing normalization, with a new `ingest` optional-dependency extra keeping both libraries out of the core/Docker install. Wrote `tests/test_convert_pdf.py`/`test_convert_web.py`, mocking `PdfReader`/`trafilatura.extract()` at the library boundary (10 tests total). Updated `.gitignore`, `.dockerignore`, CI (`--extra ingest`), `README.md` (new "Adding corpus content" section), and `data/licenses.md` (noted the new raw/processed relationship for future entries).
+
+**Learned:** The `data/processed/` folder removed as dead weight in Concept 51 turned out to have a real future purpose after all - it just hadn't been given one yet. Good reminder that "unused right now" and "permanently unnecessary" aren't the same judgment, though removing it when it was genuinely unused was still the right call at the time (recreating it deliberately, with a real reason, beats having kept empty scaffolding around "just in case"). Also: reusing `loader.py`'s cleaning function across three call sites (the loader itself, both converters) instead of letting each script grow its own whitespace-normalization regex is a small thing, but it's exactly the kind of drift risk CLAUDE.md's "one source of truth" stance is about - three slightly-different definitions of "clean text" would have been a realistic outcome without deliberately exporting it.
+
+**Confused by / open question:** None on the pipeline mechanics - they're built and tested. What's still open is the actual content: no real PDFs/HTML have been sourced yet, so `data/raw/` is still empty and the converters are unexercised against real NASA/ESA material. That's explicitly the next step, not skipped by accident.
+
+**Next:** Concept 55 - actually source 3-5 real NASA/ESA documents (mix of PDF and HTML per the agreed scope), log each in `data/licenses.md`, run both converters for real, rebuild the index, and grow `docs/eval-questions.md` alongside the bigger corpus.
+
+---
+
 ### 2026-08-05 — Track G, Concept 49: Streamlit app implementation
 **Did:** Built `src/gui/api_client.py` (one thin function per API route, returning raw `requests.Response`s) and `src/gui/streamlit_app.py` (password gate, sidebar nav with a live green/red health dot, and five views - Quiz, Flashcards, Review, Recommendations, Stats) exactly matching the Concept 48 mockup. Added `streamlit`/`requests` as a new `gui` optional-dependency extra in `pyproject.toml` (not the core dependency list - the API/Docker image never needs them). Added `API_BASE_URL` to `.env.example` and README run instructions for local, Docker, Render, and now the GUI.
 

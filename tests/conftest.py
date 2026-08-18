@@ -22,7 +22,7 @@ from src.retrieval.embedder import embed_texts  # noqa: E402
 @pytest.fixture(scope="module")
 def populated_test_collection(tmp_path_factory):
     """
-    Ingests the real data/raw fixture corpus into an isolated, throwaway
+    Ingests the real data/processed fixture corpus into an isolated, throwaway
     Chroma collection - shared across every test module that needs a
     populated index (test_retrieval.py, test_hybrid_retriever.py), so the
     real embedding model only runs once per test module, not once per test.
@@ -40,7 +40,7 @@ def populated_test_collection(tmp_path_factory):
     vector_store._COLLECTION_NAME = "test_retrieval_collection"
 
     try:
-        docs = load_documents("data/raw")
+        docs = load_documents("data/processed")
         records = chunk_documents(docs)
         embeddings = embed_texts([r["text"] for r in records])
         collection = vector_store.get_collection()

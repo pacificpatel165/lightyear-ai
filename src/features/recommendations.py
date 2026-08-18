@@ -9,7 +9,7 @@ rationale.
 
 build_recommendations() is pure (plain data in, plain data out, zero I/O) -
 get_recommendations() is the thin wrapper that actually reads
-flashcard_store / data/raw. Same split as sm2.py (Concept 29/30).
+flashcard_store / data/processed. Same split as sm2.py (Concept 29/30).
 """
 
 from __future__ import annotations

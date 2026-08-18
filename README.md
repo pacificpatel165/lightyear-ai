@@ -23,7 +23,7 @@ Early development. See `docs/eval-questions.md` for the target questions this sy
 ```
 lightyear-ai/
 ├── docs/           # architecture, decisions, learning log, eval questions
-├── data/           # raw astronomy content + local runtime state (chroma_db/, flashcards.db)
+├── data/           # raw/ (original PDF/HTML/txt sources, gitignored) + processed/ (the real corpus, committed) + local runtime state (chroma_db/, flashcards.db)
 ├── src/
 │   ├── ingestion/  # scraping, cleaning, chunking
 │   ├── retrieval/  # embeddings, vector store, hybrid search, reranking
@@ -146,6 +146,26 @@ uv run python run_local.py --docker --gui        # docker compose + Streamlit
 ```
 
 `--docker` runs the real `Dockerfile` image (via `docker-compose.yml`, closer to what Render runs) instead of local uvicorn - slower to start, no `--reload`, but a better smoke test before pushing. Compose only builds on the first `up`; it reuses the existing image on later runs unless you pass `--build`, so day-to-day `--docker` use doesn't rebuild every time.
+
+## Adding corpus content (Track H)
+
+The app only ever reads `data/processed/*.txt` (`load_documents()`'s default) — that's the real, uniform corpus, one clean `.txt` file per source. `data/raw/` holds the *original, unmodified* source material in whatever format it arrived in (`.pdf`, `.html`) and is gitignored — large, re-fetchable from the source URL, never read directly by the app.
+
+To add a new source:
+
+```bash
+uv sync --extra ingest   # installs pypdf + trafilatura, one-time
+
+# 1. Save the original file into data/raw/ (download the PDF, or save the page's HTML)
+# 2. Convert it into data/processed/
+uv run python -m src.ingestion.convert_pdf   # every data/raw/*.pdf -> data/processed/*.txt
+uv run python -m src.ingestion.convert_web   # every data/raw/*.html -> data/processed/*.txt
+
+# 3. Rebuild the vector index so retrieval picks up the new content
+uv run python -m src.ingestion.build_index
+```
+
+Add a row to `data/licenses.md` for the new source *before* committing it — every corpus entry needs its license tracked, PDF/HTML sources included. Hand-written `.txt` with no separate "raw" form (like the original 5 files) goes straight into `data/processed/` — there's nothing to convert.
 
 ## License
 

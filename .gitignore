@@ -28,11 +28,16 @@ data/chroma_db/
 # source content, same reasoning as data/chroma_db/ ---
 data/flashcards.db*
 
-# --- Raw data: small, original .txt fixtures are committed (the corpus IS
-# the project); large/derived formats (PDFs, scraped dumps) stay ignored ---
+# --- Raw source material (Track H): original, unmodified downloads in
+# whatever format they arrived in (.pdf, .html) - large and re-fetchable
+# from the source URLs tracked in data/licenses.md, so not worth
+# committing. Never read directly by the app - see
+# src/ingestion/loader.py's module docstring. data/processed/ (the actual,
+# clean corpus) is intentionally NOT listed here, so everything there gets
+# committed by default, same treatment data/raw/*.txt had before this
+# track's redesign. ---
 *.sqlite3
 data/raw/*
-!data/raw/*.txt
 
 # --- Model caches ---
 .cache/

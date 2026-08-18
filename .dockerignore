@@ -10,6 +10,10 @@
 .venv
 data/chroma_db/
 data/flashcards.db*
+# Track H: build_index.py now reads data/processed/ (kept, needed at build
+# time), not data/raw/ - raw PDFs/HTML source material is never needed to
+# build the image and would only bloat the build context.
+data/raw/
 __pycache__/
 *.pyc
 .pytest_cache/

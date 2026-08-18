@@ -52,6 +52,15 @@ gui = [
     "streamlit>=1.38,<2.0",
     "requests>=2.31,<3.0",
 ]
+# Track H - offline PDF/web-page-to-.txt converters (src/ingestion/
+# convert_pdf.py, convert_web.py) are one-time content-curation tools, not
+# part of the live app or Docker image (build_index.py only ever reads
+# already-converted data/processed/*.txt) - same "don't bundle GUI-only
+# deps into the core image" reasoning as the gui extra above.
+ingest = [
+    "pypdf>=4.0,<6.0",
+    "trafilatura>=1.8,<2.0",
+]
 
 # torch (needed by sentence-transformers) defaults to the full CUDA-enabled
 # wheel even though this project is CPU-only (CLAUDE.md hard constraint) -

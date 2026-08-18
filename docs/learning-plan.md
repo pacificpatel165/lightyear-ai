@@ -91,16 +91,15 @@ Rough shape (renumbered to 47-51 after Track F's Concept 46 addition):
 
 ---
 
-## Track H — Richer ingestion sources (parking lot, added 2026-08-05)
+## Track H — Richer ingestion sources (started 2026-08-18)
 
-Not started, not numbered yet - a rough idea sketched at the Track G closeout in response to "how do we improve the raw data in upcoming days," same treatment Track G itself got before its concepts were finalized. The current corpus is a small, fixed set of `data/raw/*.txt` files written by hand for the spike (Track S) and never grown since - real headroom here for better answers and a bigger `docs/eval-questions.md`.
-
-Rough shape, to be finalized as real numbered concepts (Learn/Design first) whenever this track actually starts:
-- PDF ingestion - astronomy textbook chapters/papers as source material, needs a PDF-to-text step ahead of the existing `chunk_documents()` pipeline (the `pdf` tooling used elsewhere in this workflow is a Claude-side skill, not something to import into `src/ingestion` - would need a real Python PDF library, e.g. `pypdf` or `pdfplumber`, decided properly at Design time, not assumed here).
-- Web page ingestion - fetching and cleaning real astronomy reference pages (NASA, ESA, Wikipedia) needs its own cleaning step, since scraped HTML is messier than the hand-written `.txt` fixtures `loader.py` currently assumes.
-- Once the corpus is meaningfully bigger: revisit chunking/retrieval decisions made against a ~5-document corpus (Concept 11/19/20) - hybrid search and reranking tradeoffs found at spike scale may not hold at real scale.
-- Grow `docs/eval-questions.md` alongside the corpus, not after it - same "every retrieval/generation change gets checked against eval questions" rule as everywhere else in this project, just with a bigger question set to check against.
-- Licensing stays a real constraint either way - `data/licenses.md` already tracks source-by-source, and any new source (scraped page, PDF) needs an entry there before it goes in `data/raw/`.
+52. Learn: PDF/HTML extraction challenges (column layouts/headers/footers corrupting naive PDF text extraction; scraped HTML being mostly boilerplate, not content) ✅
+53. Design: `data/raw/` (original, unmodified, gitignored) vs `data/processed/` (clean, uniform, committed - the real corpus) split; offline conversion scripts over teaching `loader.py` new formats; `pypdf` for PDF, `trafilatura` for web, both in a new `ingest` extra kept out of core/Docker ✅ — see `docs/decisions.md`
+54. Code + Test: migrate the data layout (5 existing files moved, `loader.py`/`build_index.py` updated) and build `src/ingestion/convert_pdf.py` + `convert_web.py`, each with unit tests mocking the pypdf/trafilatura boundary ✅ — `tests/test_convert_pdf.py`, `tests/test_convert_web.py`
+55. Source and add 3-5 real NASA/ESA documents (mix of PDF and HTML, per the agreed small-first-pass scope), log each in `data/licenses.md`, run the converters for real, rebuild the index, verify via `retrieval_benchmark.py`
+56. Grow `docs/eval-questions.md` alongside the bigger corpus - not after it, same rule as everywhere else in this project
+57. Once the corpus is meaningfully bigger: revisit chunking/retrieval decisions made against a ~5-document corpus (Concept 11/19/20) - hybrid search and reranking tradeoffs found at spike scale may not hold at real scale
+58. Checkpoint
 
 ---
 

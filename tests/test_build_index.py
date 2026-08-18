@@ -23,7 +23,7 @@ def test_build_index_populates_an_isolated_collection_from_the_fixture_corpus(tm
     monkeypatch.setattr(vector_store, "_DB_PATH", str(tmp_path / "test_chroma_db"))
     monkeypatch.setattr(vector_store, "_COLLECTION_NAME", "test_build_index_collection")
 
-    build_index("data/raw")
+    build_index("data/processed")
 
     collection = vector_store.get_collection()
     assert collection.count() > 0
@@ -33,10 +33,10 @@ def test_build_index_resets_any_existing_collection_first(tmp_path, monkeypatch)
     monkeypatch.setattr(vector_store, "_DB_PATH", str(tmp_path / "test_chroma_db"))
     monkeypatch.setattr(vector_store, "_COLLECTION_NAME", "test_build_index_collection")
 
-    build_index("data/raw")
+    build_index("data/processed")
     first_count = vector_store.get_collection().count()
 
-    build_index("data/raw")  # rerunning shouldn't double the chunk count
+    build_index("data/processed")  # rerunning shouldn't double the chunk count
     second_count = vector_store.get_collection().count()
 
     assert first_count == second_count

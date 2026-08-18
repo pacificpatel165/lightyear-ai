@@ -5,7 +5,7 @@ Usage:
     uv run python -m src.features.spike_recommendations
 
 No LLM call - pure rule-based logic over real flashcard state and the real
-corpus (data/raw).
+corpus (data/processed).
 """
 
 from __future__ import annotations

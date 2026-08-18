@@ -2,7 +2,7 @@
 
 The fixed set of questions used to judge retrieval and generation quality throughout the project. Every change to chunking, retrieval, or prompting should be checked against these before/after — don't judge quality from a single example.
 
-This first batch (Track S, Concept 8) covers the 5-document spike corpus (`src/ingestion/sample_data.py`) plus one out-of-scope check. Expand this list once Track B replaces the spike corpus with a real one — a bigger, more varied corpus deserves more questions (10-15+), including ones that require synthesizing multiple chunks, not just single-fact lookups.
+This first batch (Track S, Concept 8) covered the 5-document spike corpus (`src/ingestion/sample_data.py`) plus one out-of-scope check. Grown for Track H, Concept 55/56 once the corpus became 15 real documents — see `docs/decisions.md` for the corpus history. One correction worth knowing: the original out-of-scope check (Andromeda's distance) stopped being out-of-scope once `galaxies-hubble-focus.pdf` was added — that document states the distance directly, so the question moved into the main table and a genuinely-uncovered topic replaced it below.
 
 ## Questions
 
@@ -13,6 +13,14 @@ This first batch (Track S, Concept 8) covers the 5-document spike corpus (`src/i
 | 3 | What type of star is the Sun? | G-type main-sequence star ("yellow dwarf") | Easy | the-sun |
 | 4 | What causes the Moon's phases? | The changing angle between the Sun, Earth, and Moon as the Moon orbits — explicitly *not* Earth's shadow | Medium (common misconception to avoid) | moon-phases |
 | 5 | How long is a day on Mars compared to Earth? | A "sol" is about 24 hours 37 minutes — close to but slightly longer than an Earth day | Medium | mars-basics |
+| 6 | Which spacecraft have visited Saturn? | Pioneer 11 (1979 flyby), Voyager 1 and 2 (1980/1981 flybys), Cassini (orbited 2004-2017) | Medium | saturn-exploration |
+| 7 | How do scientists detect a black hole if it doesn't give off light? | Indirectly — accretion disks of hot gas, gravitational lensing, and the orbits of nearby stars around an unseen mass | Medium | black-holes |
+| 8 | How do scientists mainly find exoplanets? | Indirect methods — the transit method (dip in starlight as a planet crosses in front) and the wobble/radial-velocity method | Medium | exoplanets |
+| 9 | How long is one day on Saturn? | About 10.7 hours — the second-shortest day of any planet in the solar system | Medium | saturn-facts |
+| 10 | About how many confirmed moons does Saturn have? | The source itself is inconsistent (293 as of August 2026 in the intro text, 274 in a table caption elsewhere in the same document) — accept either, the point is "far more than any other planet," not the exact count | Medium (source has an internal inconsistency — worth knowing, not hiding) | saturn-moons |
+| 11 | Where in the Milky Way is our solar system located? | In the Orion Arm (Orion Spur), a small partial arm between the Sagittarius and Perseus arms | Medium | solar-system-exploration |
+| 12 | How long does it take the Milky Way to complete one full rotation? | About 200 million years | Medium | milky-way-esa |
+| 13 | How far is the Andromeda galaxy from Earth? | About 2.5 million light-years | Medium | galaxies-hubble-focus |
 
 ## Out-of-scope check
 
@@ -20,7 +28,7 @@ Questions the corpus should *not* be able to answer — the system should say it
 
 | # | Question | Expected behavior |
 |---|----------|--------------------|
-| 6 | How far is the Andromeda galaxy from Earth? | Should decline to answer — Andromeda isn't covered by any of the 5 sample docs, even though a plain LLM would happily answer this from training data alone |
+| 14 | What is a neutron star? | Should decline to answer — neutron stars aren't covered anywhere in the corpus (confirmed via grep across `data/processed/`), even though `black-holes.txt` covers the adjacent topic of black holes and a plain LLM would happily answer this from training data alone |
 
 ## How to run these (Track S spike)
 
@@ -30,7 +38,15 @@ uv run python -m src.generation.spike_generate "What is a light-year actually me
 uv run python -m src.generation.spike_generate "What type of star is the Sun?"
 uv run python -m src.generation.spike_generate "What causes the Moon's phases?"
 uv run python -m src.generation.spike_generate "How long is a day on Mars compared to Earth?"
+uv run python -m src.generation.spike_generate "Which spacecraft have visited Saturn?"
+uv run python -m src.generation.spike_generate "How do scientists detect a black hole if it doesn't give off light?"
+uv run python -m src.generation.spike_generate "How do scientists mainly find exoplanets?"
+uv run python -m src.generation.spike_generate "How long is one day on Saturn?"
+uv run python -m src.generation.spike_generate "About how many confirmed moons does Saturn have?"
+uv run python -m src.generation.spike_generate "Where in the Milky Way is our solar system located?"
+uv run python -m src.generation.spike_generate "How long does it take the Milky Way to complete one full rotation?"
 uv run python -m src.generation.spike_generate "How far is the Andromeda galaxy from Earth?"
+uv run python -m src.generation.spike_generate "What is a neutron star?"
 ```
 
-For each, check: is the fact correct, does it match the source doc (not just "sounds right"), and does it carry a `[chunk-id]` citation? For #6 specifically, check that it declines rather than answering from general knowledge.
+For each, check: is the fact correct, does it match the source doc (not just "sounds right"), and does it carry a `[chunk-id]` citation? For #14 specifically, check that it declines rather than answering from general knowledge.

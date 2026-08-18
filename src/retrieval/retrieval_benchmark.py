@@ -43,6 +43,23 @@ QUESTIONS = [
     ("What type of star is the Sun?", "the-sun"),
     ("What causes the Moon's phases?", "moon-phases"),
     ("How long is a day on Mars compared to Earth?", "mars-basics"),
+    ("Which spacecraft have visited Saturn?", "saturn-exploration"),
+    (
+        "How do scientists detect a black hole if it doesn't give off light?",
+        "black-holes",
+    ),
+    ("How do scientists mainly find exoplanets?", "exoplanets"),
+    ("How long is one day on Saturn?", "saturn-facts"),
+    ("About how many confirmed moons does Saturn have?", "saturn-moons"),
+    (
+        "Where in the Milky Way is our solar system located?",
+        "solar-system-exploration",
+    ),
+    (
+        "How long does it take the Milky Way to complete one full rotation?",
+        "milky-way-esa",
+    ),
+    ("How far is the Andromeda galaxy from Earth?", "galaxies-hubble-focus"),
 ]
 
 STRATEGIES = {

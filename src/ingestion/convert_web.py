@@ -30,16 +30,49 @@ from src.utils.logging_config import configure_logging
 
 logger = logging.getLogger(__name__)
 
+# Saved pages aren't always UTF-8, even when Chrome names the file .html -
+# a page the original server sent as Windows-1252 (common on older .gov/.edu
+# sites - smart quotes, en/em dashes, degree signs) round-trips through
+# "Save As" with those original bytes intact. Try UTF-8 first since it's the
+# common case, then the encodings most likely to explain a raw .html file
+# failing to decode as UTF-8. latin-1 always succeeds (it maps every byte
+# 0-255), so it's a last resort, not a real fallback - if we get there,
+# whether the text is genuinely useful is a real question.
+_ENCODING_FALLBACKS = ("utf-8", "cp1252", "latin-1")
+
+
+def _read_html_text(html_path: Path) -> tuple[str, str] | tuple[None, None]:
+    """Returns (text, encoding_used), or (None, None) if every fallback failed."""
+    for encoding in _ENCODING_FALLBACKS:
+        try:
+            return html_path.read_text(encoding=encoding), encoding
+        except UnicodeDecodeError:
+            continue
+    return None, None
+
 
 def convert_html(html_path: Path, output_dir: Path) -> Path | None:
     """
     Extracts and cleans one saved HTML page's main content, writes it to
-    output_dir, returns the output path - or None if trafilatura found no
-    extractable content (e.g. a JS-rendered page with nothing in the raw
-    HTML), in which case nothing is written and the caller should look at
-    the source instead of trusting a silently empty file.
+    output_dir, returns the output path - or None if the file couldn't be
+    decoded as text at all, or if trafilatura found no extractable content
+    (e.g. a JS-rendered page with nothing in the raw HTML). Either way
+    nothing is written and the caller should look at the source instead of
+    trusting a silently empty file. One bad file is logged and skipped -
+    it never takes down the rest of the batch.
     """
-    raw_html = html_path.read_text(encoding="utf-8")
+    raw_html, encoding = _read_html_text(html_path)
+    if raw_html is None:
+        logger.warning(
+            "%s: could not decode as text (tried %s) - skipping.",
+            html_path.name, ", ".join(_ENCODING_FALLBACKS),
+        )
+        return None
+    if encoding != "utf-8":
+        logger.warning(
+            "%s: not valid UTF-8, decoded as %s instead - check the output for mangled characters.",
+            html_path.name, encoding,
+        )
     extracted = trafilatura.extract(raw_html)
     if not extracted:
         logger.warning("%s: trafilatura extracted no content - skipping.", html_path.name)

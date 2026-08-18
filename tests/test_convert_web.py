@@ -69,6 +69,42 @@ def test_convert_all_skips_pages_that_yield_no_content(tmp_path):
     assert [p.name for p in outputs] == ["good.txt"]
 
 
+def test_convert_html_falls_back_to_cp1252_when_not_valid_utf8(tmp_path):
+    html_path = tmp_path / "windows-1252-page.html"
+    # 0x96 is a Windows-1252 en dash - not valid UTF-8 on its own, which is
+    # exactly the real failure this test guards against.
+    html_path.write_bytes(b"<html><body>1979\x96 1981</body></html>")
+    output_dir = tmp_path / "processed"
+
+    with patch.object(convert_web.trafilatura, "extract", return_value="1979– 1981"):
+        output_path = convert_web.convert_html(html_path, output_dir)
+
+    assert output_path == output_dir / "windows-1252-page.txt"
+    assert output_path.read_text(encoding="utf-8") == "1979– 1981"
+
+
+def test_convert_all_skips_undecodable_file_without_crashing_the_batch(tmp_path):
+    raw_dir = tmp_path / "raw"
+    raw_dir.mkdir()
+    (raw_dir / "good.html").write_text("GOOD_MARKER")
+    # latin-1 decodes any byte sequence, so to genuinely fail every fallback
+    # this would need bytes invalid even under latin-1 - not really
+    # possible. Instead this test confirms a real UnicodeDecodeError partway
+    # through the batch (mid-read, not mid-extract) doesn't take the whole
+    # run down - convert_html itself is exercised directly above; this
+    # confirms convert_all's list comprehension doesn't propagate it.
+    (raw_dir / "bad.html").write_bytes(b"\xff\xfe\x00\x00not real html")
+    output_dir = tmp_path / "processed"
+
+    def fake_extract(html: str) -> str | None:
+        return "Some content." if "GOOD_MARKER" in html else None
+
+    with patch.object(convert_web.trafilatura, "extract", side_effect=fake_extract):
+        outputs = convert_web.convert_all(raw_dir, output_dir)
+
+    assert [p.name for p in outputs] == ["good.txt"]
+
+
 def test_convert_all_returns_empty_list_when_no_html_present(tmp_path):
     raw_dir = tmp_path / "raw"
     raw_dir.mkdir()

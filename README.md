@@ -167,6 +167,8 @@ uv run python -m src.ingestion.build_index
 
 Add a row to `data/licenses.md` for the new source *before* committing it — every corpus entry needs its license tracked, PDF/HTML sources included. Hand-written `.txt` with no separate "raw" form (like the original 5 files) goes straight into `data/processed/` — there's nothing to convert.
 
+**Renaming or removing a raw source is a manual two-step, not one.** Both converters only ever *write* `data/processed/*.txt` — they never delete stale output. If you rename `data/raw/foo.html` to `data/raw/foo-bar.html`, re-running `convert_web` writes a new `data/processed/foo-bar.txt` but leaves the old `data/processed/foo.txt` sitting there untouched, now an orphaned duplicate of the same content under two ids — this silently splits retrieval relevance between the two and *will* show up as a real accuracy drop in `retrieval_benchmark.py`, not just clutter. Same story if you delete a raw source outright. Always delete the old `data/processed/{old-id}.txt` by hand as part of the rename/removal, then rebuild the index.
+
 ## License
 
 MIT — see `LICENSE`. Note: the astronomy *content* ingested into `data/` may carry its own licenses; see `data/licenses.md` for source-by-source tracking.

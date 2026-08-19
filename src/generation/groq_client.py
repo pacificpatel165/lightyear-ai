@@ -3,12 +3,15 @@ Minimal Groq client wrapper — the default generation provider.
 
 Model name and timeout come from .env (GROQ_MODEL, REQUEST_TIMEOUT_SECONDS)
 with no hardcoded fallback in code — .env is the single source of truth
-(see src/utils/env.py). Free-tier headroom is far higher than Gemini's real
-limit (20 requests/day for gemini-2.5-flash, confirmed via a live 429
-error — see docs/decisions.md): llama-3.1-8b-instant offers 14,400
-requests/day free, which is why this is the default dev-loop provider in
-src/generation/llm_client.py, with Gemini kept only for occasional
-spot-checks.
+(see src/utils/env.py). Free-tier headroom is still higher than Gemini's
+real limit (20 requests/day for gemini-2.5-flash, confirmed via a live 429
+error — see docs/decisions.md): openai/gpt-oss-20b (Concept 59) offers
+1,000 requests/day free - a real drop from the prior model
+(llama-3.1-8b-instant, 14,400/day), verified against Groq's own
+rate-limits docs before switching, but still comfortably ahead of Gemini's
+best free tier (500/day). This is why Groq stays the default dev-loop
+provider in src/generation/llm_client.py, with Gemini kept only for
+occasional spot-checks.
 """
 
 from __future__ import annotations

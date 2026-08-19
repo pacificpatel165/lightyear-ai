@@ -13,7 +13,7 @@ Early development. See `docs/eval-questions.md` for the target questions this sy
 - **Language:** Python 3.11+
 - **Embeddings:** sentence-transformers (local, CPU)
 - **Vector store:** Chroma (dev) / Qdrant Cloud free tier (hosted demo)
-- **Generation:** Groq API free tier (`llama-3.1-8b-instant`, 14,400 req/day) as default, Gemini (`gemini-3.5-flash-lite`, 500 req/day) wired up as a secondary option — provider is a config switch (`GENERATION_PROVIDER` in `.env`), not a code change
+- **Generation:** Groq API free tier (`openai/gpt-oss-20b`, 1,000 req/day) as default, Gemini (`gemini-3.5-flash-lite`, 500 req/day) wired up as a secondary option — provider is a config switch (`GENERATION_PROVIDER` in `.env`), not a code change
 - **Backend:** FastAPI
 - **Evaluation:** RAGAS
 - **Frontend:** Streamlit / Gradio (planned)
@@ -53,7 +53,7 @@ pip install -e ".[dev]"        # or: pip install -e ".[dev,gui]"
 
 # configure API keys + admin credentials
 cp .env.example .env
-# fill in GROQ_API_KEY (default generation provider - free tier, 14,400 req/day)
+# fill in GROQ_API_KEY (default generation provider - free tier, 1,000 req/day)
 # and optionally GEMINI_API_KEY (secondary/spot-check provider)
 # also set ADMIN_USERNAME / ADMIN_PASSWORD to real values (not the
 # admin/changeme placeholders) - these gate the API, see "Running" below

@@ -103,6 +103,12 @@ Rough shape (renumbered to 47-51 after Track F's Concept 46 addition):
 
 ---
 
+## Interstitial (between Track H and whatever's next)
+
+59. Groq model swap: `llama-3.1-8b-instant` → `openai/gpt-oss-20b` (stronger model, real 14x drop in free-tier daily headroom - 1,000 req/day vs 14,400 - verified against Groq's own rate-limits docs, not a blog estimate) ✅ — see `docs/decisions.md`. Small config/doc-cleanup task, not a full Learn→Design→Code→Test arc, so kept out of a formal track.
+
+---
+
 ## Ground rules
 
 - We don't start a new numbered item until the current one has working, tested code (where applicable) and a checkpoint entry.

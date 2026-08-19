@@ -10,8 +10,10 @@ here, not gemini_client/groq_client directly.
 Groq is the recommended provider (set in .env.example): Gemini's real
 free-tier limit for gemini-2.5-flash turned out to be 20 requests/day
 (found via a live 429 error, not the 250/day figure originally
-researched), while Groq's llama-3.1-8b-instant offers 14,400 requests/day
-free. See docs/decisions.md.
+researched), while Groq's openai/gpt-oss-20b (Concept 59, was
+llama-3.1-8b-instant) offers 1,000 requests/day free - down from
+llama-3.1-8b-instant's 14,400/day, but still ahead of Gemini's best free
+tier (500/day) and a stronger model. See docs/decisions.md.
 
 Also tracks a real-call counter per provider (Track F, Concept 39
 guardrails) - in-memory only, resets on process restart, since this is

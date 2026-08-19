@@ -15,9 +15,11 @@ gemini-2.5-flash's REAL limit was only 20 requests/day (confirmed via a
 live 429 error, not the 250/day originally researched), while
 gemini-3.5-flash-lite gets 500/day per the account dashboard. See
 docs/decisions.md. Groq is still the default generation provider
-(src/generation/llm_client.py) since its 14,400/day headroom beats even
-Gemini's best free-tier model; this module is called directly only when
-GENERATION_PROVIDER=gemini is set for a spot-check.
+(src/generation/llm_client.py) since openai/gpt-oss-20b's 1,000/day
+(Concept 59) still beats Gemini's best free-tier model, just not by the
+huge margin llama-3.1-8b-instant's 14,400/day used to; this module is
+called directly only when GENERATION_PROVIDER=gemini is set for a
+spot-check.
 
 The SKIP_LLM_CALLS quota guard lives in llm_client.py now, not here — call
 generate() via llm_client so both providers get it consistently.

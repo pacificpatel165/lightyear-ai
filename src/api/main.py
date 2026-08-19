@@ -32,8 +32,11 @@ a genuinely public URL sitting in front of a personal Groq/Gemini API key):
     for why this supersedes the Concept 34 "no auth for v1" call rather
     than layering something heavier (OAuth, per-key quotas) on top of it.
   - The rate limiter alone was not enough: at 10 req/60s per IP, a single
-    unauthenticated caller hammering the limit for 24h could exhaust the
-    entire 14,400/day Groq free-tier quota by itself.
+    unauthenticated caller hammering the limit could exhaust an entire day's
+    Groq free-tier quota by itself - originally in 24h against
+    llama-3.1-8b-instant's 14,400/day, now in under 2h against
+    openai/gpt-oss-20b's 1,000/day (Concept 59) - an even stronger argument
+    for auth than when this guardrail was first added.
 
 Run locally with:
     uv run uvicorn src.api.main:app --reload

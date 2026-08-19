@@ -91,7 +91,7 @@ Rough shape (renumbered to 47-51 after Track F's Concept 46 addition):
 
 ---
 
-## Track H — Richer ingestion sources (started 2026-08-18)
+## Track H — Richer ingestion sources (started 2026-08-18) ✅ complete 2026-08-19
 
 52. Learn: PDF/HTML extraction challenges (column layouts/headers/footers corrupting naive PDF text extraction; scraped HTML being mostly boilerplate, not content) ✅
 53. Design: `data/raw/` (original, unmodified, gitignored) vs `data/processed/` (clean, uniform, committed - the real corpus) split; offline conversion scripts over teaching `loader.py` new formats; `pypdf` for PDF, `trafilatura` for web, both in a new `ingest` extra kept out of core/Docker ✅ — see `docs/decisions.md`
@@ -99,7 +99,7 @@ Rough shape (renumbered to 47-51 after Track F's Concept 46 addition):
 55. Source and add 3-5 real NASA/ESA documents (mix of PDF and HTML, per the agreed small-first-pass scope), log each in `data/licenses.md`, run the converters for real, rebuild the index, verify via `retrieval_benchmark.py` ✅ — grew beyond the original 3-5 scope to 10 real user-sourced documents (2 PDF, 8 HTML) once real downloads were available; final 15-doc corpus verified via `retrieval_benchmark.py` (100% on reranked, 92% on vector/hybrid — one real, explained corpus-imbalance failure, not a bug, see `docs/decisions.md`)
 56. Grow `docs/eval-questions.md` alongside the bigger corpus - not after it, same rule as everywhere else in this project ✅ — grew to 14 questions across two passes; also caught and fixed a stale out-of-scope question (Andromeda's distance became answerable once `galaxies-hubble-focus.pdf` was added)
 57. Once the corpus is meaningfully bigger: revisit chunking/retrieval decisions made against a ~5-document corpus (Concept 11/19/20) - hybrid search and reranking tradeoffs found at spike scale may not hold at real scale ✅ — diagnosed a real vector/hybrid failure (Milky Way rotation question) with two targeted tests before writing any fix code; both confirmed no retrieval-side algorithm change could fix it (the correct chunk was competitive, not crowded out), so the retrieval-side fix was dropped in favor of a corpus-side one: retired the 306-chunk `galaxies-hubble-focus.pdf` that caused the imbalance, replaced it with smaller real topic-scoped sources, and built folder-based `data/raw/` organization (`doc_id_from_path()`) so multiple real docs per topic stay manageable going forward — see `docs/decisions.md` for the full reasoning and the two real bugs (double-prefixed folder+filename, a wrong URL guess) caught while applying it
-58. Checkpoint
+58. Checkpoint ✅ — see `docs/learning-log.md`'s Track H retrospective entry; corpus is now 16 real documents, no Track I defined yet
 
 ---
 

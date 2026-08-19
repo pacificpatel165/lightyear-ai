@@ -149,17 +149,22 @@ uv run python run_local.py --docker --gui        # docker compose + Streamlit
 
 ## Adding corpus content (Track H)
 
-The app only ever reads `data/processed/*.txt` (`load_documents()`'s default) — that's the real, uniform corpus, one clean `.txt` file per source. `data/raw/` holds the *original, unmodified* source material in whatever format it arrived in (`.pdf`, `.html`) and is gitignored — large, re-fetchable from the source URL, never read directly by the app.
+The app only ever reads `data/processed/**/*.txt` (`load_documents()`'s default) — that's the real, uniform corpus, one clean `.txt` file per source. `data/raw/` holds the *original, unmodified* source material in whatever format it arrived in (`.pdf`, `.html`) and is gitignored — large, re-fetchable from the source URL, never read directly by the app.
+
+**Folder layout (Track H, Concept 57).** Sources can be organized into topic/subtopic folders, e.g. `data/raw/saturn/facts.html`, `data/raw/saturn/moons.html`, `data/raw/galaxies/andromeda-star-formation.html`. Both converters mirror whatever folder structure `data/raw/` uses under `data/processed/` (same relative path, `.txt` extension). A document's id — the string used in retrieval citations and eval questions — is derived once, at load time, by `loader.py`'s `doc_id_from_path()`: **the outermost folder is always dropped as an organizational umbrella, and everything below it (plus the filename) is joined with hyphens.** So `data/raw/planets/saturn/facts.html` → id `saturn-facts`; `data/raw/planets/saturn/moons/titan.html` → id `saturn-moons-titan`; a loose file directly in `data/raw/` with no folder → id is just its stem, same as before this convention existed. This means nesting a new source one folder deep under a sensible umbrella (`planets/`, `universe/`, etc.) never collides with an existing flat id — it's a strict generalization, not a new scheme requiring migration. One real limitation: ids are only guaranteed unique if folder names below the umbrella don't repeat across two *different* umbrellas (e.g. `planets/saturn/facts` and `moons-catalog/saturn/facts` would both become `saturn-facts`) — not a realistic risk at this corpus's size, but worth knowing rather than assuming it's collision-proof.
+
+Multiple raw files under the same folder are **not** automatically combined into one document — each stays its own citation-traceable source. If two files are genuinely fragments of the same page, combine them into one raw file before ingestion; don't rely on generic names like `fact_1.html`/`fact_2.html` and expect the pipeline to merge them.
 
 To add a new source:
 
 ```bash
 uv sync --extra ingest   # installs pypdf + trafilatura, one-time
 
-# 1. Save the original file into data/raw/ (download the PDF, or save the page's HTML)
-# 2. Convert it into data/processed/
-uv run python -m src.ingestion.convert_pdf   # every data/raw/*.pdf -> data/processed/*.txt
-uv run python -m src.ingestion.convert_web   # every data/raw/*.html -> data/processed/*.txt
+# 1. Save the original file into data/raw/, optionally inside a topic folder
+#    (download the PDF, or save the page's HTML)
+# 2. Convert it into data/processed/ (recurses into subfolders automatically)
+uv run python -m src.ingestion.convert_pdf   # every data/raw/**/*.pdf -> data/processed/**/*.txt
+uv run python -m src.ingestion.convert_web   # every data/raw/**/*.html -> data/processed/**/*.txt
 
 # 3. Rebuild the vector index so retrieval picks up the new content
 uv run python -m src.ingestion.build_index
@@ -167,7 +172,7 @@ uv run python -m src.ingestion.build_index
 
 Add a row to `data/licenses.md` for the new source *before* committing it — every corpus entry needs its license tracked, PDF/HTML sources included. Hand-written `.txt` with no separate "raw" form (like the original 5 files) goes straight into `data/processed/` — there's nothing to convert.
 
-**Renaming or removing a raw source is a manual two-step, not one.** Both converters only ever *write* `data/processed/*.txt` — they never delete stale output. If you rename `data/raw/foo.html` to `data/raw/foo-bar.html`, re-running `convert_web` writes a new `data/processed/foo-bar.txt` but leaves the old `data/processed/foo.txt` sitting there untouched, now an orphaned duplicate of the same content under two ids — this silently splits retrieval relevance between the two and *will* show up as a real accuracy drop in `retrieval_benchmark.py`, not just clutter. Same story if you delete a raw source outright. Always delete the old `data/processed/{old-id}.txt` by hand as part of the rename/removal, then rebuild the index.
+**Renaming, moving, or removing a raw source is a manual two-step, not one.** Both converters only ever *write* `data/processed/*.txt` — they never delete stale output. If you rename `data/raw/foo.html` to `data/raw/foo-bar.html` (or move it into a different topic folder — structurally the same kind of change), re-running `convert_web` writes a new output but leaves the old one sitting there untouched, now an orphaned duplicate of the same content under two ids — this silently splits retrieval relevance between the two and *will* show up as a real accuracy drop in `retrieval_benchmark.py`, not just clutter. Always delete the old `data/processed/{old-path}.txt` by hand as part of the rename/move/removal, then rebuild the index.
 
 ## License
 

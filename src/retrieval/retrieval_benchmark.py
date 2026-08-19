@@ -55,11 +55,21 @@ QUESTIONS = [
         "Where in the Milky Way is our solar system located?",
         "solar-system-exploration",
     ),
+    # Known ambiguity (Concept 57, docs/eval-questions.md #12): galaxies-basics
+    # states a genuinely different rotation period (~240M years) than this
+    # doc's ~200M years - both are real sources. A FAIL here that names
+    # galaxies-basics as the top hit is a corpus-level disagreement, not a
+    # retrieval bug; this benchmark's single-expected-doc check can't
+    # represent "either is correct."
     (
         "How long does it take the Milky Way to complete one full rotation?",
-        "milky-way-esa",
+        "galaxies-milky-way-esa",
     ),
-    ("How far is the Andromeda galaxy from Earth?", "galaxies-hubble-focus"),
+    ("How far is the Andromeda galaxy from Earth?", "galaxies-andromeda-star-formation"),
+    (
+        "How did the Milky Way's earliest large merger with another galaxy get discovered?",
+        "galaxies-milky-way-nasa",
+    ),
 ]
 
 STRATEGIES = {

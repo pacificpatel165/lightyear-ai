@@ -2,8 +2,8 @@
 Track H — offline saved-HTML -> clean .txt converter.
 
 Same offline, not-part-of-the-live-pipeline treatment as convert_pdf.py.
-Reads data/raw/*.html (already downloaded/saved locally - fetching a page
-is a separate, manual step; this script never makes a network call
+Reads data/raw/**/*.html (already downloaded/saved locally - fetching a
+page is a separate, manual step; this script never makes a network call
 itself), extracts the real article content with trafilatura rather than
 hand-rolled BeautifulSoup selectors - boilerplate removal (stripping nav/
 ads/footers reliably across different sites) is exactly the kind of
@@ -11,7 +11,13 @@ already-well-solved problem this project already defers to a library for
 elsewhere (sentence-transformers, chromadb), not something worth
 reinventing per source. Runs the result through the same whitespace
 normalization every other source gets (src/ingestion/loader.py's
-clean_text()) and writes one clean data/processed/{stem}.txt per input page.
+clean_text()) and writes one clean .txt per input page.
+
+Concept 57: raw_dir can nest sources in topic/subtopic folders (e.g.
+data/raw/saturn/facts.html) - this script recurses to find them and
+mirrors the same relative folder structure under output_dir. See
+convert_pdf.py's module docstring for the full reasoning (same design,
+shared here rather than repeated).
 
 Run with:
     uv sync --extra ingest
@@ -51,10 +57,11 @@ def _read_html_text(html_path: Path) -> tuple[str, str] | tuple[None, None]:
     return None, None
 
 
-def convert_html(html_path: Path, output_dir: Path) -> Path | None:
+def convert_html(html_path: Path, raw_dir: Path, output_dir: Path) -> Path | None:
     """
     Extracts and cleans one saved HTML page's main content, writes it to
-    output_dir, returns the output path - or None if the file couldn't be
+    output_dir at the same relative path (folders included) it had under
+    raw_dir, returns the output path - or None if the file couldn't be
     decoded as text at all, or if trafilatura found no extractable content
     (e.g. a JS-rendered page with nothing in the raw HTML). Either way
     nothing is written and the caller should look at the source instead of
@@ -79,8 +86,9 @@ def convert_html(html_path: Path, output_dir: Path) -> Path | None:
         return None
 
     cleaned = clean_text(extracted)
-    output_dir.mkdir(parents=True, exist_ok=True)
-    output_path = output_dir / f"{html_path.stem}.txt"
+    relative_dir = html_path.relative_to(raw_dir).parent
+    output_path = output_dir / relative_dir / f"{html_path.stem}.txt"
+    output_path.parent.mkdir(parents=True, exist_ok=True)
     output_path.write_text(cleaned, encoding="utf-8")
 
     logger.info(
@@ -93,11 +101,11 @@ def convert_html(html_path: Path, output_dir: Path) -> Path | None:
 def convert_all(
     raw_dir: str | Path = "data/raw", output_dir: str | Path = "data/processed"
 ) -> list[Path]:
-    """Converts every *.html in raw_dir into a clean .txt in output_dir (skipping any that yield nothing)."""
+    """Converts every *.html anywhere under raw_dir into a clean .txt at the matching path under output_dir (skipping any that yield nothing)."""
     raw_dir, output_dir = Path(raw_dir), Path(output_dir)
-    html_paths = sorted(raw_dir.glob("*.html"))
-    logger.info("Found %d HTML file(s) in %s", len(html_paths), raw_dir)
-    outputs = [convert_html(path, output_dir) for path in html_paths]
+    html_paths = sorted(raw_dir.rglob("*.html"))
+    logger.info("Found %d HTML file(s) under %s", len(html_paths), raw_dir)
+    outputs = [convert_html(path, raw_dir, output_dir) for path in html_paths]
     return [path for path in outputs if path is not None]
 
 

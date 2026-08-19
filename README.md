@@ -61,18 +61,35 @@ cp .env.example .env
 
 `pyproject.toml` is the source of truth for dependencies and tool config (pytest, ruff); `requirements.txt` is kept as a plain-pip fallback and should be regenerated (`uv export --format requirements-txt > requirements.txt` or `pip freeze > requirements.txt`) whenever `pyproject.toml` dependencies change.
 
-## Testing
+## Development & testing
 
-Unit tests live next to what they test conceptually (`tests/test_ingestion.py`, `tests/test_retrieval.py`, etc.); integration tests exercise the full ask-a-question loop against a small fixture corpus with the LLM mocked, so running the suite doesn't burn free-tier API quota.
+**Quick loop:**
 
 ```bash
+uv sync --extra dev
 pytest                                       # run the full suite
 pytest --cov=src --cov-report=term-missing   # with coverage
+ruff check .                                 # lint (config lives in pyproject.toml)
 ```
+
+Unit tests live next to what they test conceptually (`tests/test_ingestion.py`, `tests/test_retrieval.py`, etc.); integration tests exercise the full ask-a-question loop against a small fixture corpus with the LLM mocked, so running the full `pytest` suite never burns free-tier API quota.
+
+**`dev.py` — the track-by-track dev runner.** For anything beyond `pytest` (live LLM spot-checks, the retrieval benchmark, RAGAS eval, a single track's tests in isolation), use `dev.py` instead of remembering individual module invocations:
+
+```bash
+cp .env.test.example .env.test   # one-time
+uv run python dev.py             # always the same command - what runs is controlled by .env.test
+```
+
+`.env.test` is organized by this project's own tracks (B: ingestion, C: retrieval, D: generation, E: features, F: API/eval) — each has its own `TRACK_X_ENABLED` gate plus independent unit/integration/live-check toggles, e.g. flip on just `TRACK_C_ENABLED=true` + `TRACK_C_BENCHMARK=true` to run only the retrieval benchmark, or `TRACK_D_LLM=true` to make one real Groq/Gemini call and print the answer. `TEST_PROVIDER`/`TEST_RETRIEVAL` at the top of `.env.test` override `.env`'s `GENERATION_PROVIDER`/`RETRIEVAL_STRATEGY` for that run only — `.env` itself is untouched. Every flag defaults to `false`; nothing runs (and no quota is spent) until you turn something on. `.env.test` is gitignored, same as `.env`.
+
+While iterating on chunking/embedding/retrieval outside of `dev.py` too — e.g. running the API locally by hand — set `SKIP_LLM_CALLS=true` in `.env` so `/ask`, `/quiz`, and `/flashcards` return a clearly-labeled stub instead of calling Groq/Gemini. Flip it back to `false` when you actually need a real generated answer.
 
 ## Running
 
 The API (`src/api/main.py`) is guarded by HTTP Basic Auth on every route except `/health` (see `docs/decisions.md`, Concept 46) — set `ADMIN_USERNAME`/`ADMIN_PASSWORD` in `.env` before running locally, or every protected call returns `401`.
+
+**Logging in — there is no separate GUI account system.** The Streamlit GUI's login screen (see [Streamlit GUI](#streamlit-gui-local-track-g) below) takes the *same* `ADMIN_USERNAME`/`ADMIN_PASSWORD` you set in `.env` for the API — there's no signup, no second password, no per-user accounts. Typing them into the GUI's login form just makes it call the real `GET /stats` route with those credentials as HTTP Basic Auth; a `200` logs you in, a `401` shows an error and keeps you on the login screen. If you can `curl -u "$ADMIN_USERNAME:$ADMIN_PASSWORD" http://localhost:8000/stats` and get a `200`, those same values will log you into the GUI.
 
 ### Local (no Docker)
 
@@ -131,7 +148,51 @@ uv sync --extra gui                        # installs streamlit + requests, one-
 uv run streamlit run src/gui/streamlit_app.py
 ```
 
-`API_BASE_URL` in `.env` controls which API it talks to — point it at your local `http://localhost:8000` (default) or at `https://lightyear-ai.onrender.com` to demo against the live deploy (expect a cold-start delay on the first call if it's been idle). The app opens on a login screen using the same `ADMIN_USERNAME`/`ADMIN_PASSWORD` as the API — credentials are verified by calling the real `/stats` route, not re-checked locally.
+`API_BASE_URL` in `.env` controls which API it talks to — point it at your local `http://localhost:8000` (default) or at `https://lightyear-ai.onrender.com` to demo against the live deploy (expect a cold-start delay on the first call if it's been idle).
+
+**Logging in:** the app opens on a login screen. Enter the same `ADMIN_USERNAME`/`ADMIN_PASSWORD` you set in `.env` (not `admin`/`changeme` — those are just placeholders). There's no separate signup or account — submitting the form calls the real `GET /stats` route with what you typed as HTTP Basic Auth: a `200` logs you in and drops you into the app, a `401` shows an error and leaves you on the login screen. If login fails, first confirm the API itself is reachable and the credentials work via `curl` (see the Local/Docker sections above) before suspecting the GUI. Once logged in, the sidebar has a live health-status dot (rechecked every 30s, not on every interaction, to avoid burning rate-limit quota) and a **Log out** button that clears the session and returns you to the login screen.
+
+Once logged in, the sidebar radio switches between five views: **Quiz**, **Flashcards**, **Review**, **Recommendations**, **Stats**.
+
+### Verifying the features
+
+A quick walkthrough to confirm each piece actually works end-to-end, either through the GUI or via `curl` directly against the API. All `curl` examples assume `ADMIN_USERNAME`/`ADMIN_PASSWORD` are exported in your shell (`export ADMIN_USERNAME=... ADMIN_PASSWORD=...`) and the API is running at `localhost:8000`.
+
+**Quiz** — generates a multiple-choice question grounded in the corpus for a given topic.
+
+- GUI: **Quiz** tab → enter a topic (e.g. `Mars`, `the-milky-way` — see `TRACK_E_LLM_TOPIC` in `.env.test.example` for the full list of topics with real corpus coverage) → generate → confirm a question, four options, and a citation back to a source chunk appear.
+- API: `curl -u "$ADMIN_USERNAME:$ADMIN_PASSWORD" -X POST http://localhost:8000/quiz -H "Content-Type: application/json" -d '{"topic": "Mars"}'` → expect `200` with a JSON quiz question. An unknown/uncovered topic returns `404`.
+
+**Flashcards (create + review)** — generates a front/back flashcard tied to a source chunk, then exercises it through the SM-2 spaced-repetition scheduler.
+
+- GUI: **Flashcards** tab → enter a topic → create → confirm a new card appears with a source citation. Then switch to the **Review** tab, reveal the answer, and grade it (0–5) → confirm the card's next-due date updates and it drops out of the due list until then.
+- API:
+  ```bash
+  curl -u "$ADMIN_USERNAME:$ADMIN_PASSWORD" -X POST http://localhost:8000/flashcards \
+       -H "Content-Type: application/json" -d '{"topic": "Mars"}'          # create -> id, front, back, source_chunk_id
+  curl -u "$ADMIN_USERNAME:$ADMIN_PASSWORD" http://localhost:8000/flashcards/due  # list due cards, should include the new one
+  curl -u "$ADMIN_USERNAME:$ADMIN_PASSWORD" -X POST http://localhost:8000/flashcards/1/review \
+       -H "Content-Type: application/json" -d '{"grade": 4}'               # review card id 1 -> updated schedule
+  ```
+
+**Recommendations** — suggests what to study next based on real flashcard review state (no LLM call).
+
+- GUI: **Recommendations** tab → confirm a list appears (empty is expected on a fresh install with no flashcards reviewed yet — create and review a few flashcards first, then revisit).
+- API: `curl -u "$ADMIN_USERNAME:$ADMIN_PASSWORD" http://localhost:8000/recommendations`
+
+**Stats** — quota/cost visibility: real LLM calls made by this process, per provider.
+
+- GUI: **Stats** tab → confirm call counts appear and go up after you generate a quiz/flashcard.
+- API: `curl -u "$ADMIN_USERNAME:$ADMIN_PASSWORD" http://localhost:8000/stats`
+
+**Ask** (no dedicated GUI tab yet — API/`docs` only) — the core RAG question-answering route:
+
+```bash
+curl -u "$ADMIN_USERNAME:$ADMIN_PASSWORD" -X POST http://localhost:8000/ask \
+     -H "Content-Type: application/json" -d '{"question": "How far is Proxima Centauri from Earth?"}'
+```
+
+Expect a cited answer plus `hallucinated_citations` (should be `[]` for a well-grounded answer). If `SKIP_LLM_CALLS=true` is set in `.env`, every LLM-backed route above (`/ask`, `/quiz`, `/flashcards`) returns a clearly-labeled stub instead of a real answer — unset it first if you want to verify real generation.
 
 **Running both together:** the GUI needs the API running somewhere, so normally that's two terminals (`uvicorn` in one, `streamlit run` in the other). `run_local.py` starts what you ask for from one command and stops it all on one Ctrl+C - API only by default (local uvicorn), GUI opt-in, Docker opt-in as an alternative backend:
 

@@ -20,10 +20,27 @@ from __future__ import annotations
 
 from unittest.mock import Mock
 
+import pytest
 import requests
 from src.gui import gradio_app
 
 AUTH = ("admin", "secret")
+
+
+@pytest.fixture(autouse=True)
+def _api_base_url(monkeypatch):
+    """
+    gradio_app._base_url() reads API_BASE_URL from the environment at call
+    time (lazily, not at import - see gradio_app.py's own comment on why:
+    a module-level require_env() would break test collection in CI, which
+    has no .env at all). That lazy read still needs *some* value present
+    when a callback actually runs, though - it was only ever set locally
+    by .env being loaded, which doesn't exist in CI, so every callback
+    test failed there with "API_BASE_URL not set" despite passing locally.
+    Autouse so every test in this file gets a value without repeating this
+    in each one.
+    """
+    monkeypatch.setenv("API_BASE_URL", "http://testserver")
 
 
 def _fake_response(status_code: int, json_body=None) -> Mock:

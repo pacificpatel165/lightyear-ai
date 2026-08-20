@@ -36,6 +36,16 @@ def _fake_response(status_code: int, json_body=None) -> Mock:
     return response
 
 
+# --- topic hint (shared by both GUIs) ---
+
+
+def test_topic_hint_includes_available_topics():
+    # Regression guard: TOPIC_HINT is derived from AVAILABLE_TOPICS, not a
+    # separate hand-typed string - this catches the two silently drifting
+    # apart if a future edit changes one without the other.
+    assert api_client.AVAILABLE_TOPICS in api_client.TOPIC_HINT
+
+
 # --- connectivity ---
 
 

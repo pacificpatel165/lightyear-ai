@@ -117,18 +117,11 @@ CUSTOM_CSS = """
 }
 """
 
-# Real-use feedback (Concept 65 follow-up): topic-driven views (Quiz,
-# Flashcards, Ask) gave no hint about what the corpus actually covers, so a
-# typo or off-corpus topic just silently returned "no content found" with
-# no guidance. Curated by hand from data/licenses.md - the real source-doc
-# list - rather than generated at runtime: there's no existing API route
-# that lists topics/doc ids, and adding one just to power a GUI hint string
-# would be more machinery than a short, occasionally-updated constant here.
-AVAILABLE_TOPICS = (
-    "Mars, the Sun, Proxima Centauri, moon phases, light-year, black holes, "
-    "exoplanets, the solar system, Saturn, galaxies, the Milky Way, Andromeda"
-)
-TOPIC_HINT_MD = f"*Topics with real corpus coverage: {AVAILABLE_TOPICS}.*"
+# api_client.TOPIC_HINT is the single source of truth (see its own comment
+# there) - both GUIs render the identical wording, just in each one's own
+# markup: Gradio wraps it in Markdown italics, Streamlit renders it plain
+# via st.caption().
+TOPIC_HINT_MD = f"*{api_client.TOPIC_HINT}*"
 
 
 # ---------------------------------------------------------------------------
@@ -563,5 +556,15 @@ def _share_enabled() -> bool:
     return os.environ.get("GRADIO_SHARE", "").strip().lower() in ("1", "true", "yes", "on")
 
 
+def _server_name() -> str:
+    """Docker-compose follow-up: defaults to Gradio's own default
+    (127.0.0.1, localhost-only) so nothing changes for a plain local run.
+    The Docker Compose `gradio` service sets GRADIO_SERVER_NAME=0.0.0.0
+    (docker-compose.yml) so the port mapping to the host actually works -
+    a process bound to 127.0.0.1 inside a container is unreachable from
+    outside it, container or host, regardless of `ports:` mappings."""
+    return os.environ.get("GRADIO_SERVER_NAME", "127.0.0.1").strip() or "127.0.0.1"
+
+
 if __name__ == "__main__":
-    build_app().launch(share=_share_enabled())
+    build_app().launch(share=_share_enabled(), server_name=_server_name())

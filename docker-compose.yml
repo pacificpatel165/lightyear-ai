@@ -4,11 +4,61 @@
 # only builds on the first `up`, or when `--build` is passed explicitly -
 # unlike a bare `docker build && docker run`, which re-validates every
 # layer (mostly cache hits, but not free) on every single invocation.
+#
+# Three services, one image (see Dockerfile - `gui` extra baked in for all
+# three, docker-entrypoint.sh dispatches by mode). `api` has no profile, so
+# `docker compose up` alone starts only the API - streamlit/gradio are
+# opt-in via `--profile streamlit`/`--profile gradio` (run_local.py wires
+# this up automatically; see README for the plain `docker compose` form).
+#
+# For fast local iteration, docker-compose.override.yml (auto-merged by
+# `docker compose up`, no flag needed) bind-mounts src/ and enables
+# uvicorn --reload - exclude it explicitly (`docker compose -f
+# docker-compose.yml up`) for a closer-to-Render smoke test against the
+# real baked image with no live-reload.
 services:
   api:
     build: .
     image: lightyear-ai
+    command: ["api"]
     ports:
       - "8000:8000"
     env_file:
       - .env
+
+  streamlit:
+    build: .
+    image: lightyear-ai
+    command: ["streamlit"]
+    ports:
+      - "8501:8501"
+    env_file:
+      - .env
+    environment:
+      # Compose's own DNS: containers reach each other by service name, not
+      # localhost - localhost inside the streamlit container is itself, not
+      # the api container. Overrides whatever API_BASE_URL is set to in
+      # .env (meant for the host-run GUI case).
+      - API_BASE_URL=http://api:8000
+    depends_on:
+      - api
+    profiles: ["streamlit"]
+
+  gradio:
+    build: .
+    image: lightyear-ai
+    command: ["gradio"]
+    ports:
+      - "7860:7860"
+    env_file:
+      - .env
+    environment:
+      - API_BASE_URL=http://api:8000
+      # Without this, Gradio binds 127.0.0.1 inside the container - the
+      # `ports:` mapping below can't reach a process that isn't listening
+      # on the container's external-facing interface. See gradio_app.py's
+      # _server_name().
+      - GRADIO_SERVER_NAME=0.0.0.0
+    depends_on:
+      - api
+    profiles: ["gradio"]

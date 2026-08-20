@@ -16,6 +16,15 @@
 # and will NOT persist across container restarts on the free tier - an
 # accepted limitation, not an oversight; a paid tier with a mounted disk
 # would change this. See docs/decisions.md.
+#
+# One image, three run modes (docker-entrypoint.sh dispatches on CMD's
+# first arg: api|streamlit|gradio) - docker-compose.yml's api/streamlit/
+# gradio services all build from this same Dockerfile rather than each
+# needing its own. Accepted tradeoff: the `gui` extra (streamlit + gradio)
+# is installed even for the Render-deployed api-only image, which never
+# uses it - simpler than a second Dockerfile/build target just to keep the
+# production image a few MB smaller, not worth the duplication at this
+# project's scale. See docs/decisions.md.
 
 FROM python:3.12-slim
 
@@ -35,7 +44,7 @@ WORKDIR /app
 # found via a live build failure (OSError: License file does not exist),
 # not guessed.
 COPY pyproject.toml uv.lock LICENSE README.md ./
-RUN uv sync --frozen --no-dev
+RUN uv sync --frozen --no-dev --extra gui
 
 COPY . .
 RUN chmod +x docker-entrypoint.sh
@@ -48,10 +57,14 @@ RUN uv run python -c "from src.retrieval.embedder import get_model; get_model()"
 # into the image - see the module-level comment above for why.
 RUN uv run python -m src.ingestion.build_index
 
-EXPOSE 8000
+EXPOSE 8000 8501 7860
 
 # JSON-array ENTRYPOINT (not shell-form CMD) pointing at a small script
 # that itself uses `exec` - satisfies Docker's own JSONArgsRecommended
-# lint check while still correctly forwarding SIGTERM to uvicorn (see
-# docker-entrypoint.sh for why $PORT expansion still needed a shell step).
+# lint check while still correctly forwarding SIGTERM to the real process
+# (see docker-entrypoint.sh for why $PORT expansion still needed a shell
+# step). CMD's single arg selects the mode (api|streamlit|gradio) -
+# defaults to "api" so a bare `docker run`/Render's own deploy (which
+# doesn't know about the other modes) behaves exactly as before.
 ENTRYPOINT ["./docker-entrypoint.sh"]
+CMD ["api"]

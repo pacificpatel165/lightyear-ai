@@ -121,9 +121,64 @@ def render_login() -> None:
     st.stop()
 
 
+def render_ask(auth: tuple[str, str]) -> None:
+    """Real-use feedback: this view didn't exist at all - Streamlit was
+    the one GUI without a way to exercise POST /ask, the core RAG route,
+    even though Gradio (Track I) has had a chat tab for it since Concept
+    62. Uses Streamlit's native st.chat_message/st.chat_input rather than
+    a plain text_input/button pair, since a multi-turn conversation is
+    exactly what those widgets are for.
+
+    Session state holds the *API's own* returned history (AskResponse.history,
+    already updated with both the new user and assistant turns) rather than
+    building it up manually client-side - one source of truth, no risk of
+    the client's copy drifting from what the server actually recorded.
+    """
+    st.header("Ask")
+    st.caption(api_client.TOPIC_HINT)
+
+    history: list[dict] = st.session_state.setdefault("ask_history", [])
+
+    for turn in history:
+        with st.chat_message(turn["role"]):
+            st.markdown(turn["content"])
+
+    question = st.chat_input("Ask a question about astronomy...")
+    if not question:
+        return
+
+    with st.chat_message("user"):
+        st.markdown(question)
+
+    try:
+        response = api_client.ask_question(API_BASE_URL, auth, question, history)
+    except api_client.ApiUnreachable:
+        st.error(f"Could not reach the API at {API_BASE_URL}.")
+        return
+
+    if response.status_code != 200:
+        show_api_error(response, "Asking")
+        return
+
+    body = response.json()
+    st.session_state["ask_history"] = body["history"]
+    with st.chat_message("assistant"):
+        st.markdown(body["answer"])
+        if body.get("hallucinated_citations"):
+            st.caption(
+                f"⚠ Unverified citation(s): {', '.join(body['hallucinated_citations'])}"
+            )
+
+
 def render_quiz(auth: tuple[str, str]) -> None:
     st.header("Quiz")
-    topic = st.text_input("Topic", placeholder="e.g. Mars, black holes, exoplanets")
+    # A hint this long doesn't work as a text_input placeholder - it gets
+    # visually truncated and disappears the moment the field has focus or
+    # text in it. st.caption() stays visible the whole time, same as
+    # Gradio's gr.Markdown(TOPIC_HINT_MD) equivalent - both GUIs render the
+    # exact same api_client.TOPIC_HINT string, no wording drift.
+    st.caption(api_client.TOPIC_HINT)
+    topic = st.text_input("Topic", placeholder="e.g. Mars, black holes")
 
     if st.button("Generate quiz", disabled=not topic):
         try:
@@ -163,8 +218,9 @@ def render_quiz(auth: tuple[str, str]) -> None:
 
 def render_flashcards(auth: tuple[str, str]) -> None:
     st.header("Flashcards")
+    st.caption(api_client.TOPIC_HINT)
     topic = st.text_input(
-        "Topic", placeholder="e.g. Mars, black holes, exoplanets", key="flashcard_topic"
+        "Topic", placeholder="e.g. Mars, black holes", key="flashcard_topic"
     )
 
     if st.button("Generate flashcard", disabled=not topic):
@@ -279,7 +335,7 @@ with st.sidebar:
     st.markdown(f"{status_dot} **LightYear AI**")
     view = st.radio(
         "Navigate",
-        ["Quiz", "Flashcards", "Review", "Recommendations", "Stats"],
+        ["Ask", "Quiz", "Flashcards", "Review", "Recommendations", "Stats"],
         label_visibility="collapsed",
     )
     st.divider()
@@ -287,7 +343,9 @@ with st.sidebar:
         st.session_state.clear()
         st.rerun()
 
-if view == "Quiz":
+if view == "Ask":
+    render_ask(credentials)
+elif view == "Quiz":
     render_quiz(credentials)
 elif view == "Flashcards":
     render_flashcards(credentials)

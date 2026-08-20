@@ -346,3 +346,13 @@ def test_share_enabled_true_for_truthy_values(monkeypatch):
 def test_share_enabled_false_for_other_values(monkeypatch):
     monkeypatch.setenv("GRADIO_SHARE", "nah")
     assert gradio_app._share_enabled() is False
+
+
+def test_server_name_defaults_to_localhost_when_unset(monkeypatch):
+    monkeypatch.delenv("GRADIO_SERVER_NAME", raising=False)
+    assert gradio_app._server_name() == "127.0.0.1"
+
+
+def test_server_name_reads_env_override(monkeypatch):
+    monkeypatch.setenv("GRADIO_SERVER_NAME", "0.0.0.0")
+    assert gradio_app._server_name() == "0.0.0.0"

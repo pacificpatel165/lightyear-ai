@@ -1,0 +1,53 @@
+# Auto-merged by `docker compose up` on top of docker-compose.yml - no
+# flag needed, this is Docker Compose's own convention for a local-dev
+# override file. Purpose: cut the iteration loop after the first build.
+#
+# The Dockerfile's slow steps (installing torch/sentence-transformers,
+# downloading the ~80MB embedding model, building the vector index) only
+# need to happen once, at the initial `docker compose up --build` - they're
+# baked into the image layer cache. Editing src/ after that would normally
+# still require a full rebuild to see the change, since COPY . . snapshots
+# the source at build time. Bind-mounting src/ over the image's copy means
+# a code edit is visible immediately (with --reload for the API), the same
+# fast loop as local `uvicorn --reload`, without giving up the baked
+# embedding model/vector index.
+#
+# To skip this and test against the real, fully-baked image instead
+# (closer to what Render actually runs - no live reload, no bind mount):
+#     docker compose -f docker-compose.yml up
+#
+# Polling, not the default inotify-based watching, for api/streamlit -
+# found via a real failure: under Docker Desktop + WSL2, bind-mount file
+# changes frequently never generate inotify events inside the container at
+# all, so uvicorn --reload / Streamlit's file watcher just silently kept
+# serving a stale, already-imported module after a real edit - not a
+# one-off, a known Docker Desktop + WSL2 limitation. Polling instead of
+# relying on filesystem change events works everywhere, at the cost of a
+# short (~1s) delay before a change is picked up instead of instant.
+#
+# Gradio has no equivalent flag today - `python -m src.gui.gradio_app`
+# does not watch for changes at all, pollable or not. After editing
+# gradio_app.py, restart just that container:
+#     docker compose restart gradio
+# (Streamlit/api don't need this - see the polling config below. If this
+# becomes a frequent enough pain point, Gradio's own `gradio` CLI reload
+# mode is the real fix, but it needs gradio_app.py restructured so the
+# Blocks app is a module-level variable rather than built inside
+# `if __name__ == "__main__"` - not done here, out of scope for this pass.)
+services:
+  api:
+    volumes:
+      - ./src:/app/src
+    environment:
+      - UVICORN_RELOAD=1
+      - WATCHFILES_FORCE_POLLING=true
+
+  streamlit:
+    volumes:
+      - ./src:/app/src
+    environment:
+      - STREAMLIT_SERVER_FILE_WATCHER_TYPE=poll
+
+  gradio:
+    volumes:
+      - ./src:/app/src

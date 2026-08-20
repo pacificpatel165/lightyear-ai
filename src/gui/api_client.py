@@ -24,6 +24,21 @@ import requests
 
 DEFAULT_TIMEOUT_SECONDS = 30
 
+# Real-use feedback (Track I, Concept 65 follow-up): topic-driven views
+# (Quiz, Flashcards, Ask) gave no hint about what the corpus actually
+# covers, so a typo or off-corpus topic just silently returned "no content
+# found." Curated by hand from data/licenses.md - the real source-doc list
+# - rather than generated at runtime: there's no existing API route that
+# lists topics/doc ids, and adding one just to power a GUI hint would be
+# more machinery than a short, occasionally-updated constant here. Lives
+# in api_client.py (not either GUI file) so Streamlit and Gradio show the
+# exact same wording rather than two hand-copies drifting apart.
+AVAILABLE_TOPICS = (
+    "Mars, the Sun, Proxima Centauri, moon phases, light-year, black holes, "
+    "exoplanets, the solar system, Saturn, galaxies, the Milky Way, Andromeda"
+)
+TOPIC_HINT = f"Topics with real corpus coverage: {AVAILABLE_TOPICS}."
+
 
 class ApiUnreachable(Exception):
     """The API could not be reached at all (connection refused, DNS
@@ -31,10 +46,16 @@ class ApiUnreachable(Exception):
     status code, which callers handle by inspecting response.status_code."""
 
 
-def _request(method: str, base_url: str, path: str, auth=None, **kwargs) -> requests.Response:
+def _request(
+    method: str, base_url: str, path: str, auth=None, **kwargs
+) -> requests.Response:
     try:
         return requests.request(
-            method, f"{base_url}{path}", auth=auth, timeout=DEFAULT_TIMEOUT_SECONDS, **kwargs
+            method,
+            f"{base_url}{path}",
+            auth=auth,
+            timeout=DEFAULT_TIMEOUT_SECONDS,
+            **kwargs,
         )
     except requests.exceptions.RequestException as exc:
         raise ApiUnreachable(f"Could not reach {base_url}{path}: {exc}") from exc
@@ -68,15 +89,23 @@ def ask_question(
     caller's own chat-widget format looks like is the caller's job, same
     "keep this module dumb" boundary as every other function here."""
     return _request(
-        "POST", base_url, "/ask", auth=auth, json={"question": question, "history": history}
+        "POST",
+        base_url,
+        "/ask",
+        auth=auth,
+        json={"question": question, "history": history},
     )
 
 
-def generate_quiz(base_url: str, auth: tuple[str, str], topic: str) -> requests.Response:
+def generate_quiz(
+    base_url: str, auth: tuple[str, str], topic: str
+) -> requests.Response:
     return _request("POST", base_url, "/quiz", auth=auth, json={"topic": topic})
 
 
-def generate_flashcard(base_url: str, auth: tuple[str, str], topic: str) -> requests.Response:
+def generate_flashcard(
+    base_url: str, auth: tuple[str, str], topic: str
+) -> requests.Response:
     return _request("POST", base_url, "/flashcards", auth=auth, json={"topic": topic})
 
 
@@ -88,7 +117,11 @@ def review_flashcard(
     base_url: str, auth: tuple[str, str], card_id: int, grade: int
 ) -> requests.Response:
     return _request(
-        "POST", base_url, f"/flashcards/{card_id}/review", auth=auth, json={"grade": grade}
+        "POST",
+        base_url,
+        f"/flashcards/{card_id}/review",
+        auth=auth,
+        json={"grade": grade},
     )
 
 

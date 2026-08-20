@@ -167,7 +167,7 @@ uv sync --extra gui                        # gradio is part of the gui extra, sa
 uv run python -m src.gui.gradio_app
 ```
 
-Opens at `http://localhost:7860`. Same login model as Streamlit: enter `ADMIN_USERNAME`/`ADMIN_PASSWORD` from `.env` — the form calls the real `GET /stats` route, `200` logs you in, `401` shows an error. Credentials are held only in-memory for the session (`gr.State`), never written to disk. Once logged in, tabs across the top cover **Ask** (chat), **Quiz**, **Flashcards** (create + due + review), **Recommendations**, and **Stats**.
+Opens at `http://localhost:7860`. Same login model as Streamlit: enter `ADMIN_USERNAME`/`ADMIN_PASSWORD` from `.env` — the form calls the real `GET /stats` route, `200` logs you in (Enter or the button both work), `401` shows an error. Credentials are held only in-memory for the session (`gr.State`), never written to disk. The login form is a centered, fixed-width card rather than full page width, and the logged-in shell is similarly centered at a readable max-width, both over a starfield background. Once logged in, tabs across the top cover **Ask** (chat), **Quiz**, **Flashcards** (create + due + review), **Recommendations**, and **Stats** — the Ask, Quiz, and Flashcards tabs each show a hint listing topics with real corpus coverage (Mars, the Sun, Saturn, galaxies, etc. — see `data/licenses.md` for the full source list), since an off-corpus topic otherwise just silently returns "no content found."
 
 **Public sharing (Track I, Concept 65):** the app is designed for this — credentials live only in `gr.State`, never on disk, so a public URL still requires the real admin credentials, same gate as local use. Two options:
 

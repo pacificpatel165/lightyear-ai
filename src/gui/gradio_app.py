@@ -59,26 +59,76 @@ def _base_url() -> str:
     return require_env("API_BASE_URL")
 
 
-# Subtle space-themed background + card styling for the login/app groups and
-# tab panels - plain CSS only (no extra JS/asset dependency), kept as one
-# string so the whole GUI stays a single self-contained file like
-# streamlit_app.py was.
+# Space-themed background (a layered starfield via CSS gradients, no image
+# asset to bundle/host) + card styling. Plain CSS only, kept as one string
+# so the whole GUI stays a single self-contained file like streamlit_app.py
+# was. Concept 65 follow-up (real-use feedback): the login form and the
+# logged-in shell both need an explicit max-width and centering - Gradio's
+# default is full-bleed, which read as unpolished on a wide screen.
 CUSTOM_CSS = """
 .gradio-container {
-    background: radial-gradient(
-        circle at 15% 20%, #1b2a4a 0%, #0a0e1a 55%, #050710 100%
-    ) !important;
+    background:
+        radial-gradient(1px 1px at 10% 15%, #ffffff 100%, transparent 0),
+        radial-gradient(1px 1px at 25% 45%, #cdd6f4 100%, transparent 0),
+        radial-gradient(1.5px 1.5px at 40% 10%, #ffffff 100%, transparent 0),
+        radial-gradient(1px 1px at 60% 70%, #cdd6f4 100%, transparent 0),
+        radial-gradient(1.5px 1.5px at 75% 30%, #ffffff 100%, transparent 0),
+        radial-gradient(1px 1px at 85% 85%, #cdd6f4 100%, transparent 0),
+        radial-gradient(1px 1px at 92% 50%, #ffffff 100%, transparent 0),
+        radial-gradient(1.5px 1.5px at 15% 90%, #ffffff 100%, transparent 0),
+        radial-gradient(circle at 15% 20%, #1b2a4a 0%, #0a0e1a 55%, #050710 100%)
+        !important;
     color: #e8ecf5 !important;
 }
-#login_group, #app_group .tabitem, .gr-group {
-    background: rgba(255, 255, 255, 0.04) !important;
-    border-radius: 12px !important;
-    border: 1px solid rgba(255, 255, 255, 0.08) !important;
+
+/* Login screen: a narrow, centered card instead of full page width. */
+#login_group {
+    max-width: 440px !important;
+    margin: 8vh auto !important;
+    padding: 32px !important;
 }
+
+/* Logged-in shell: centered, readable max-width like a real app, not a
+   full-bleed page - matches the login card's professional-dashboard look. */
+#app_group {
+    max-width: 1000px !important;
+    margin: 24px auto !important;
+    padding: 0 16px !important;
+}
+
+#login_group, #app_group .tabitem, .gr-group {
+    background: rgba(255, 255, 255, 0.05) !important;
+    border-radius: 14px !important;
+    border: 1px solid rgba(255, 255, 255, 0.09) !important;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.35) !important;
+}
+
 .gradio-container h1, .gradio-container h2, .gradio-container h3 {
     color: #f4f6fb !important;
 }
+
+#app_group .tabs {
+    margin-top: 8px !important;
+}
+
+.gradio-container button.primary {
+    background: linear-gradient(135deg, #6b8afd 0%, #8f6bfd 100%) !important;
+    border: none !important;
+}
 """
+
+# Real-use feedback (Concept 65 follow-up): topic-driven views (Quiz,
+# Flashcards, Ask) gave no hint about what the corpus actually covers, so a
+# typo or off-corpus topic just silently returned "no content found" with
+# no guidance. Curated by hand from data/licenses.md - the real source-doc
+# list - rather than generated at runtime: there's no existing API route
+# that lists topics/doc ids, and adding one just to power a GUI hint string
+# would be more machinery than a short, occasionally-updated constant here.
+AVAILABLE_TOPICS = (
+    "Mars, the Sun, Proxima Centauri, moon phases, light-year, black holes, "
+    "exoplanets, the solar system, Saturn, galaxies, the Milky Way, Andromeda"
+)
+TOPIC_HINT_MD = f"*Topics with real corpus coverage: {AVAILABLE_TOPICS}.*"
 
 
 # ---------------------------------------------------------------------------
@@ -392,6 +442,7 @@ def build_app() -> gr.Blocks:
 
             with gr.Tabs():
                 with gr.Tab("Ask"):
+                    gr.Markdown(TOPIC_HINT_MD)
                     chatbot = gr.Chatbot(label="Ask LightYear AI", type="tuples")
                     question_box = gr.Textbox(
                         label="Question",
@@ -400,6 +451,7 @@ def build_app() -> gr.Blocks:
                     ask_button = gr.Button("Ask", variant="primary")
 
                 with gr.Tab("Quiz"):
+                    gr.Markdown(TOPIC_HINT_MD)
                     quiz_topic = gr.Textbox(label="Topic", placeholder="e.g. Mars, black holes")
                     quiz_button = gr.Button("Generate quiz", variant="primary")
                     quiz_question_md = gr.Markdown("")
@@ -409,6 +461,7 @@ def build_app() -> gr.Blocks:
                     quiz_status_md = gr.Markdown("")
 
                 with gr.Tab("Flashcards"):
+                    gr.Markdown(TOPIC_HINT_MD)
                     gr.Markdown("### Create a flashcard")
                     fc_topic = gr.Textbox(label="Topic", placeholder="e.g. Mars, black holes")
                     fc_create_button = gr.Button("Generate flashcard", variant="primary")
@@ -435,6 +488,20 @@ def build_app() -> gr.Blocks:
                     stats_md = gr.Markdown("")
 
         login_button.click(
+            _handle_login,
+            inputs=[username_box, password_box],
+            outputs=[auth_state, login_message, login_group, app_group],
+        )
+        # Real-use feedback: pressing Enter in either field did nothing -
+        # gr.Textbox only fires .submit() on Enter for the component that
+        # has focus, so both fields need their own binding to the same
+        # handler, not just the button's .click().
+        username_box.submit(
+            _handle_login,
+            inputs=[username_box, password_box],
+            outputs=[auth_state, login_message, login_group, app_group],
+        )
+        password_box.submit(
             _handle_login,
             inputs=[username_box, password_box],
             outputs=[auth_state, login_message, login_group, app_group],

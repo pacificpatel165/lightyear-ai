@@ -327,3 +327,22 @@ def test_error_message_generic_with_detail():
     response = _fake_response(500, {"detail": "boom"})
     message = gradio_app._error_message(response, "Asking")
     assert "500" in message and "boom" in message
+
+
+# --- public sharing (Track I, Concept 65) ---
+
+
+def test_share_enabled_defaults_false_when_unset(monkeypatch):
+    monkeypatch.delenv("GRADIO_SHARE", raising=False)
+    assert gradio_app._share_enabled() is False
+
+
+def test_share_enabled_true_for_truthy_values(monkeypatch):
+    for value in ["1", "true", "True", "yes", "on"]:
+        monkeypatch.setenv("GRADIO_SHARE", value)
+        assert gradio_app._share_enabled() is True, f"expected True for {value!r}"
+
+
+def test_share_enabled_false_for_other_values(monkeypatch):
+    monkeypatch.setenv("GRADIO_SHARE", "nah")
+    assert gradio_app._share_enabled() is False

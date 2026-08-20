@@ -28,12 +28,15 @@ Run locally with:
     uv run python -m src.gui.gradio_app
 
 Requires .env to have API_BASE_URL set (see .env.example) - defaults to the
-local API, can be pointed at the live Render deploy instead.
+local API, can be pointed at the live Render deploy instead. Set
+GRADIO_SHARE=true in .env to open a temporary public share=True tunnel
+instead of localhost-only (Concept 65) - optional, defaults to false.
 """
 
 from __future__ import annotations
 
 import logging
+import os
 
 import gradio as gr
 from dotenv import load_dotenv
@@ -480,5 +483,18 @@ def build_app() -> gr.Blocks:
     return demo
 
 
+def _share_enabled() -> bool:
+    """Track I, Concept 65 - GRADIO_SHARE is optional, unlike API_BASE_URL,
+    so it's read via plain os.environ.get() (default false) rather than
+    require_env(): a plain `uv run python -m src.gui.gradio_app` should
+    never accidentally open a public tunnel just because .env is missing
+    this one line. Same boolean-parsing convention as dev.py's _flag().
+    Public sharing is otherwise safe by design (docs/decisions.md) - the
+    admin credential gate still applies over the tunnel, since credentials
+    are verified against the real API on every login, not bypassed for a
+    public URL."""
+    return os.environ.get("GRADIO_SHARE", "").strip().lower() in ("1", "true", "yes", "on")
+
+
 if __name__ == "__main__":
-    build_app().launch()
+    build_app().launch(share=_share_enabled())

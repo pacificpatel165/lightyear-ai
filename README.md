@@ -169,7 +169,10 @@ uv run python -m src.gui.gradio_app
 
 Opens at `http://localhost:7860`. Same login model as Streamlit: enter `ADMIN_USERNAME`/`ADMIN_PASSWORD` from `.env` — the form calls the real `GET /stats` route, `200` logs you in, `401` shows an error. Credentials are held only in-memory for the session (`gr.State`), never written to disk. Once logged in, tabs across the top cover **Ask** (chat), **Quiz**, **Flashcards** (create + due + review), **Recommendations**, and **Stats**.
 
-**Public sharing (Track I, Concept 65 — not yet exercised live):** the app is designed for this — credentials live only in `gr.State`, never on disk, so a public URL still requires knowing the real admin credentials, same gate as local use. Two options once verified: pass `share=True` to `build_app().launch()` in `gradio_app.py` for a temporary public tunnel, or deploy to a free Hugging Face Space for a permanent link (the latter needs `API_BASE_URL` pointed at the live Render deploy rather than `localhost`, since a hosted Space can't reach your machine).
+**Public sharing (Track I, Concept 65):** the app is designed for this — credentials live only in `gr.State`, never on disk, so a public URL still requires the real admin credentials, same gate as local use. Two options:
+
+- **Temporary tunnel:** set `GRADIO_SHARE=true` in `.env` (defaults to `false` — a plain run never accidentally opens a public tunnel) and run `uv run python -m src.gui.gradio_app` as usual. Gradio prints a public `*.gradio.live` URL alongside the local one; it expires after 72 hours or when the process stops. No extra setup, but it's temporary and depends on your machine staying on and connected.
+- **Permanent link (Hugging Face Spaces, not yet set up):** would need a Space with `gradio` as the SDK, `src/gui/gradio_app.py`'s contents (or an import of it) as the entry point, `gradio`/`requests`/`python-dotenv` in its `requirements.txt`, and `API_BASE_URL` set to the **live Render deploy**, not `localhost` — a hosted Space can't reach your machine. `ADMIN_USERNAME`/`ADMIN_PASSWORD` would need to be set as Space secrets, not committed. This is documented as the path, not yet actually deployed — doing so is a real follow-up, not required for local/tunnel use.
 
 ### Verifying the features
 

@@ -109,7 +109,7 @@ Rough shape (renumbered to 47-51 after Track F's Concept 46 addition):
 
 ---
 
-## Track I — Gradio GUI (Phase 8, started 2026-08-20)
+## Track I — Gradio GUI (Phase 8, started 2026-08-20) ✅ complete 2026-08-20
 
 A second local GUI alongside Streamlit (Track G), not a replacement — user-requested after finding Streamlit's flow limiting for a "normal user." Planned in stages with explicit user confirmation at each: track shape, then a multi-user-accounts idea (proposed, then deliberately dropped in favor of staying single-credential, consistent with Concept 46), then the concrete page design. Same architecture as Track G: a real HTTP client of the FastAPI app via `src/gui/api_client.py`, single shared admin credential, designed for public sharing (`share=True`/Hugging Face Spaces) from the start.
 
@@ -118,8 +118,8 @@ A second local GUI alongside Streamlit (Track G), not a replacement — user-req
 62. Code: `api_client.ask_question()` + minimal skeleton (login gate + `/health` + `/ask` chat tab) ✅
 63. Code: remaining tabs — Quiz, Flashcards (create/due/review), Recommendations, Stats ✅ — `src/gui/gradio_app.py`, all callbacks as plain testable functions decoupled from Blocks wiring
 64. Test: `tests/test_gradio_app.py` — full coverage of the callback layer via mocked `api_client` calls; `build_app()`'s Blocks wiring itself left to manual verification, same convention as `streamlit_app.py` ✅
-65. Public sharing: verify `launch(share=True)` locally; document Hugging Face Spaces as the permanent option (needs pointing at the live Render API, not localhost)
-66. Checkpoint: `docs/decisions.md`, `run_local.py --gradio` option ✅ (added in Concept 63), README update
+65. Public sharing: `GRADIO_SHARE` env var (optional, default false) gating `launch(share=True)` for a temporary tunnel ✅ — see `docs/decisions.md`; Hugging Face Spaces documented as the permanent-hosting follow-up in README, not implemented. **Confirmed live 2026-08-20**: a real `*.gradio.live` URL loaded the login screen (CSS background, form) correctly over the public tunnel; the "Could not reach the API" error path also fired correctly when the API wasn't running yet, confirming `_base_url()`'s lazy read and `do_login()`'s error handling both work over a public URL, not just localhost.
+66. Checkpoint: `docs/decisions.md`, `docs/learning-log.md`, `run_local.py --gradio` option ✅ (added in Concept 63), README update, plus a full-repo `ruff check` cleanup (23 auto-fixed, 13 line-length fixed by hand) and one third-party warning suppressed (`starlette`'s `python-multipart` import warning) - all confirmed by a real `uv run pytest` (204 passed) ✅
 
 ---
 

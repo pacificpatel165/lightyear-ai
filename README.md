@@ -191,8 +191,10 @@ Everything above runs in the foreground by default (the terminal stays attached,
 docker compose --profile streamlit --profile gradio up --build -d    # -d = detached, returns immediately
 docker compose ps                                                    # confirm what's running
 docker compose logs -f gradio                                        # re-attach to one service's logs
-docker compose down                                                  # stop everything
+docker compose --profile streamlit --profile gradio down             # stop everything - same profile flags as `up`
 ```
+
+That last line has to repeat the same `--profile` flags used on `up` — see the profile gotcha above. A plain `docker compose down` here would only stop `api` and leave `streamlit`/`gradio` running, with `down` then failing to remove the network because those containers are still attached to it.
 
 `run_local.py --docker` does **not** currently pass through `-d` - it always runs in the foreground and manages the process lifecycle itself (so its own Ctrl+C → `docker compose down` cleanup works). For a background Docker run, call `docker compose` directly with `-d` as shown above instead of going through `run_local.py`.
 

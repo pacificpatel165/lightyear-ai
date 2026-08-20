@@ -51,7 +51,13 @@ def sm2_update(
 
     logger.info(
         "SM-2 update: grade=%d ease %.2f->%.2f interval %d->%d reps %d->%d",
-        grade, ease_factor, new_ease_factor, interval, new_interval, repetitions, new_repetitions,
+        grade,
+        ease_factor,
+        new_ease_factor,
+        interval,
+        new_interval,
+        repetitions,
+        new_repetitions,
     )
     return new_ease_factor, new_interval, new_repetitions
 

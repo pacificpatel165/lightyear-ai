@@ -15,12 +15,15 @@ from unittest.mock import Mock
 
 import pytest
 from pydantic import ValidationError
-
 from src.features import quiz
 from src.features.quiz import QuizQuestion, generate_quiz_question
 
 SAMPLE_CHUNKS = [
-    {"chunk_id": "mars-basics-0", "doc_id": "mars-basics", "text": "Mars has two moons, Phobos and Deimos."},
+    {
+        "chunk_id": "mars-basics-0",
+        "doc_id": "mars-basics",
+        "text": "Mars has two moons, Phobos and Deimos.",
+    },
 ]
 
 VALID_QUIZ = QuizQuestion(

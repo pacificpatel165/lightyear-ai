@@ -51,20 +51,24 @@ def build_recommendations(
 
     weak = sorted(
         (
-            f for f in flashcards
+            f
+            for f in flashcards
             if f["id"] not in overdue_ids and f["ease_factor"] < _WEAK_EASE_THRESHOLD
         ),
         key=lambda f: f["ease_factor"],
     )
 
     covered_doc_ids = {_doc_id_from_chunk_id(f["source_chunk_id"]) for f in flashcards}
-    uncovered_doc_ids = [doc_id for doc_id in all_doc_ids if doc_id not in covered_doc_ids]
+    uncovered_doc_ids = [
+        doc_id for doc_id in all_doc_ids if doc_id not in covered_doc_ids
+    ]
 
     recommendations: list[dict] = []
 
     for f in overdue:
         days_overdue = (
-            datetime.date.fromisoformat(today) - datetime.date.fromisoformat(f["next_review_date"])
+            datetime.date.fromisoformat(today)
+            - datetime.date.fromisoformat(f["next_review_date"])
         ).days
         recommendations.append(
             {
@@ -81,7 +85,10 @@ def build_recommendations(
                 "type": "weak_topic",
                 "flashcard_id": f["id"],
                 "front": f["front"],
-                "reason": f"low ease factor ({f['ease_factor']:.2f}) - you've been struggling with this",
+                "reason": (
+                    f"low ease factor ({f['ease_factor']:.2f}) - "
+                    "you've been struggling with this"
+                ),
             }
         )
 
@@ -96,13 +103,17 @@ def build_recommendations(
 
     logger.info(
         "Built %d recommendation(s): %d overdue, %d weak, %d uncovered",
-        len(recommendations), len(overdue), len(weak), len(uncovered_doc_ids),
+        len(recommendations),
+        len(overdue),
+        len(weak),
+        len(uncovered_doc_ids),
     )
     return recommendations
 
 
 def get_recommendations() -> list[dict]:
-    """I/O wrapper: reads real flashcard state and the real corpus, then calls build_recommendations()."""
+    """I/O wrapper: reads real flashcard state and the real corpus, then
+    calls build_recommendations()."""
     flashcards = flashcard_store.get_all_flashcards()
     docs = load_documents()
     all_doc_ids = [d["id"] for d in docs]

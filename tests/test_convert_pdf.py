@@ -35,7 +35,9 @@ def test_convert_pdf_extracts_cleans_and_writes(tmp_path):
     output_dir = tmp_path / "processed"
 
     with patch.object(
-        convert_pdf, "PdfReader", return_value=_fake_reader(["Mars   is red.\n\n\n", "It has two moons."])
+        convert_pdf,
+        "PdfReader",
+        return_value=_fake_reader(["Mars   is red.\n\n\n", "It has two moons."]),
     ):
         output_path = convert_pdf.convert_pdf(pdf_path, raw_dir, output_dir)
 
@@ -66,7 +68,9 @@ def test_convert_pdf_mirrors_nested_raw_folder_under_output_dir(tmp_path):
     pdf_path.write_bytes(b"")
     output_dir = tmp_path / "processed"
 
-    with patch.object(convert_pdf, "PdfReader", return_value=_fake_reader(["Titan has a thick atmosphere."])):
+    with patch.object(
+        convert_pdf, "PdfReader", return_value=_fake_reader(["Titan has a thick atmosphere."])
+    ):
         output_path = convert_pdf.convert_pdf(pdf_path, raw_dir, output_dir)
 
     assert output_path == output_dir / "saturn" / "moons" / "titan.txt"

@@ -20,7 +20,13 @@ TODAY = "2026-08-04"
 
 def test_overdue_flashcard_is_recommended_first():
     flashcards = [
-        {"id": 1, "front": "Q1", "source_chunk_id": "mars-basics-0", "ease_factor": 2.5, "next_review_date": "2026-08-01"},
+        {
+            "id": 1,
+            "front": "Q1",
+            "source_chunk_id": "mars-basics-0",
+            "ease_factor": 2.5,
+            "next_review_date": "2026-08-01",
+        },
     ]
     result = build_recommendations(flashcards, all_doc_ids=["mars-basics"], today=TODAY)
 
@@ -31,8 +37,20 @@ def test_overdue_flashcard_is_recommended_first():
 
 def test_overdue_flashcards_sorted_most_overdue_first():
     flashcards = [
-        {"id": 1, "front": "less overdue", "source_chunk_id": "mars-basics-0", "ease_factor": 2.5, "next_review_date": "2026-08-03"},
-        {"id": 2, "front": "more overdue", "source_chunk_id": "mars-basics-0", "ease_factor": 2.5, "next_review_date": "2026-08-01"},
+        {
+            "id": 1,
+            "front": "less overdue",
+            "source_chunk_id": "mars-basics-0",
+            "ease_factor": 2.5,
+            "next_review_date": "2026-08-03",
+        },
+        {
+            "id": 2,
+            "front": "more overdue",
+            "source_chunk_id": "mars-basics-0",
+            "ease_factor": 2.5,
+            "next_review_date": "2026-08-01",
+        },
     ]
     result = build_recommendations(flashcards, all_doc_ids=["mars-basics"], today=TODAY)
 
@@ -42,7 +60,13 @@ def test_overdue_flashcards_sorted_most_overdue_first():
 
 def test_weak_flashcard_recommended_when_not_overdue():
     flashcards = [
-        {"id": 1, "front": "Q1", "source_chunk_id": "the-sun-0", "ease_factor": 1.8, "next_review_date": "2026-08-10"},
+        {
+            "id": 1,
+            "front": "Q1",
+            "source_chunk_id": "the-sun-0",
+            "ease_factor": 1.8,
+            "next_review_date": "2026-08-10",
+        },
     ]
     result = build_recommendations(flashcards, all_doc_ids=["the-sun"], today=TODAY)
 
@@ -53,8 +77,20 @@ def test_weak_flashcard_recommended_when_not_overdue():
 
 def test_weak_flashcards_sorted_lowest_ease_first():
     flashcards = [
-        {"id": 1, "front": "less weak", "source_chunk_id": "a-0", "ease_factor": 1.9, "next_review_date": "2026-08-10"},
-        {"id": 2, "front": "more weak", "source_chunk_id": "a-0", "ease_factor": 1.4, "next_review_date": "2026-08-10"},
+        {
+            "id": 1,
+            "front": "less weak",
+            "source_chunk_id": "a-0",
+            "ease_factor": 1.9,
+            "next_review_date": "2026-08-10",
+        },
+        {
+            "id": 2,
+            "front": "more weak",
+            "source_chunk_id": "a-0",
+            "ease_factor": 1.4,
+            "next_review_date": "2026-08-10",
+        },
     ]
     result = build_recommendations(flashcards, all_doc_ids=["a"], today=TODAY)
 
@@ -64,7 +100,13 @@ def test_weak_flashcards_sorted_lowest_ease_first():
 
 def test_card_that_is_both_overdue_and_weak_is_only_listed_once_as_overdue():
     flashcards = [
-        {"id": 1, "front": "Q1", "source_chunk_id": "mars-basics-0", "ease_factor": 1.5, "next_review_date": "2026-08-01"},
+        {
+            "id": 1,
+            "front": "Q1",
+            "source_chunk_id": "mars-basics-0",
+            "ease_factor": 1.5,
+            "next_review_date": "2026-08-01",
+        },
     ]
     result = build_recommendations(flashcards, all_doc_ids=["mars-basics"], today=TODAY)
 
@@ -74,7 +116,13 @@ def test_card_that_is_both_overdue_and_weak_is_only_listed_once_as_overdue():
 
 def test_uncovered_topics_recommended_for_docs_with_no_flashcards():
     flashcards = [
-        {"id": 1, "front": "Q1", "source_chunk_id": "mars-basics-0", "ease_factor": 2.5, "next_review_date": "2026-08-10"},
+        {
+            "id": 1,
+            "front": "Q1",
+            "source_chunk_id": "mars-basics-0",
+            "ease_factor": 2.5,
+            "next_review_date": "2026-08-10",
+        },
     ]
     all_doc_ids = ["mars-basics", "the-sun", "light-year"]
 
@@ -87,7 +135,13 @@ def test_uncovered_topics_recommended_for_docs_with_no_flashcards():
 
 def test_no_recommendations_when_everything_is_fine():
     flashcards = [
-        {"id": 1, "front": "Q1", "source_chunk_id": "mars-basics-0", "ease_factor": 2.6, "next_review_date": "2026-08-10"},
+        {
+            "id": 1,
+            "front": "Q1",
+            "source_chunk_id": "mars-basics-0",
+            "ease_factor": 2.6,
+            "next_review_date": "2026-08-10",
+        },
     ]
     result = build_recommendations(flashcards, all_doc_ids=["mars-basics"], today=TODAY)
 
@@ -96,8 +150,20 @@ def test_no_recommendations_when_everything_is_fine():
 
 def test_recommendation_order_is_overdue_then_weak_then_uncovered():
     flashcards = [
-        {"id": 1, "front": "weak card", "source_chunk_id": "the-sun-0", "ease_factor": 1.7, "next_review_date": "2026-08-10"},
-        {"id": 2, "front": "overdue card", "source_chunk_id": "mars-basics-0", "ease_factor": 2.5, "next_review_date": "2026-08-01"},
+        {
+            "id": 1,
+            "front": "weak card",
+            "source_chunk_id": "the-sun-0",
+            "ease_factor": 1.7,
+            "next_review_date": "2026-08-10",
+        },
+        {
+            "id": 2,
+            "front": "overdue card",
+            "source_chunk_id": "mars-basics-0",
+            "ease_factor": 2.5,
+            "next_review_date": "2026-08-01",
+        },
     ]
     all_doc_ids = ["mars-basics", "the-sun", "light-year"]
 
@@ -112,11 +178,19 @@ def test_recommendation_order_is_overdue_then_weak_then_uncovered():
 
 def test_get_recommendations_fetches_and_delegates(monkeypatch):
     fake_flashcards = [
-        {"id": 1, "front": "Q1", "source_chunk_id": "mars-basics-0", "ease_factor": 2.5, "next_review_date": "2026-08-10"}
+        {
+            "id": 1,
+            "front": "Q1",
+            "source_chunk_id": "mars-basics-0",
+            "ease_factor": 2.5,
+            "next_review_date": "2026-08-10",
+        }
     ]
     fake_docs = [{"id": "mars-basics", "text": "..."}, {"id": "the-sun", "text": "..."}]
 
-    monkeypatch.setattr(recommendations.flashcard_store, "get_all_flashcards", Mock(return_value=fake_flashcards))
+    monkeypatch.setattr(
+        recommendations.flashcard_store, "get_all_flashcards", Mock(return_value=fake_flashcards)
+    )
     monkeypatch.setattr(recommendations, "load_documents", Mock(return_value=fake_docs))
 
     result = get_recommendations()

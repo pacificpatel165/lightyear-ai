@@ -10,8 +10,6 @@ directly against small, throwaway tmp_path trees instead.
 
 from __future__ import annotations
 
-from pathlib import Path
-
 from src.ingestion.loader import doc_id_from_path, load_documents
 
 

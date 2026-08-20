@@ -45,7 +45,6 @@ from ragas.embeddings import LangchainEmbeddingsWrapper
 from ragas.llms import LangchainLLMWrapper
 from ragas.metrics import answer_relevancy, context_precision, faithfulness
 from ragas.run_config import RunConfig
-
 from src.generation.llm_client import generate
 from src.generation.prompt import build_prompt
 from src.retrieval.retriever import retrieve_configured
@@ -84,8 +83,7 @@ EVAL_QUESTIONS = [
     {
         "question": "How long is a day on Mars compared to Earth?",
         "ground_truth": (
-            "A Martian sol is about 24 hours 37 minutes, slightly longer than an "
-            "Earth day."
+            "A Martian sol is about 24 hours 37 minutes, slightly longer than an " "Earth day."
         ),
     },
 ]
@@ -118,7 +116,9 @@ def _build_dataset(eval_questions: list[dict]) -> Dataset:
 
 
 def _judge_llm() -> LangchainLLMWrapper:
-    return LangchainLLMWrapper(ChatGroq(model=require_env("GROQ_MODEL"), api_key=require_env("GROQ_API_KEY")))
+    return LangchainLLMWrapper(
+        ChatGroq(model=require_env("GROQ_MODEL"), api_key=require_env("GROQ_API_KEY"))
+    )
 
 
 def _judge_embeddings() -> LangchainEmbeddingsWrapper:
@@ -147,7 +147,8 @@ def _format_cell(value) -> str:
 
 
 def _render_markdown_table(df) -> str:
-    """Plain manual markdown table (avoids adding a `tabulate` dependency just for df.to_markdown())."""
+    """Plain manual markdown table (avoids adding a `tabulate` dependency
+    just for df.to_markdown())."""
     columns = list(df.columns)
     lines = [
         "| " + " | ".join(columns) + " |",

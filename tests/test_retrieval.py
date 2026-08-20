@@ -16,7 +16,6 @@ into a throwaway Chroma collection).
 from __future__ import annotations
 
 import pytest
-
 from src.retrieval import retriever
 
 pytestmark = pytest.mark.integration  # every test here uses the real embedding model + Chroma

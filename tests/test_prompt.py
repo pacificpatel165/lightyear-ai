@@ -19,8 +19,16 @@ from src.generation.prompt import (
 )
 
 SAMPLE_CHUNKS = [
-    {"chunk_id": "proxima-centauri-0", "doc_id": "proxima-centauri", "text": "Proxima Centauri is 4.24 light-years away."},
-    {"chunk_id": "the-sun-0", "doc_id": "the-sun", "text": "The Sun is a G-type main-sequence star."},
+    {
+        "chunk_id": "proxima-centauri-0",
+        "doc_id": "proxima-centauri",
+        "text": "Proxima Centauri is 4.24 light-years away.",
+    },
+    {
+        "chunk_id": "the-sun-0",
+        "doc_id": "the-sun",
+        "text": "The Sun is a G-type main-sequence star.",
+    },
 ]
 
 

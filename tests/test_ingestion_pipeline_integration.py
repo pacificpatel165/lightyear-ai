@@ -23,7 +23,6 @@ rather than writing into the real data/chroma_db/ the app actually uses.
 from __future__ import annotations
 
 import pytest
-
 from src.ingestion.chunker import chunk_documents
 from src.ingestion.loader import load_documents
 from src.retrieval import vector_store

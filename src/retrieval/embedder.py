@@ -35,7 +35,5 @@ def embed_texts(texts: list[str]) -> list[list[float]]:
     model = get_model()
     logger.info("Embedding %d text(s)...", len(texts))
     embeddings = model.encode(texts, convert_to_numpy=True)
-    logger.info(
-        "Done: %d vector(s) of length %d each", len(embeddings), len(embeddings[0])
-    )
+    logger.info("Done: %d vector(s) of length %d each", len(embeddings), len(embeddings[0]))
     return embeddings.tolist()

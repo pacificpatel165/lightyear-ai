@@ -72,13 +72,15 @@ def convert_html(html_path: Path, raw_dir: Path, output_dir: Path) -> Path | Non
     if raw_html is None:
         logger.warning(
             "%s: could not decode as text (tried %s) - skipping.",
-            html_path.name, ", ".join(_ENCODING_FALLBACKS),
+            html_path.name,
+            ", ".join(_ENCODING_FALLBACKS),
         )
         return None
     if encoding != "utf-8":
         logger.warning(
             "%s: not valid UTF-8, decoded as %s instead - check the output for mangled characters.",
-            html_path.name, encoding,
+            html_path.name,
+            encoding,
         )
     extracted = trafilatura.extract(raw_html)
     if not extracted:
@@ -93,7 +95,10 @@ def convert_html(html_path: Path, raw_dir: Path, output_dir: Path) -> Path | Non
 
     logger.info(
         "%s: %d chars extracted -> %d chars cleaned -> %s",
-        html_path.name, len(extracted), len(cleaned), output_path,
+        html_path.name,
+        len(extracted),
+        len(cleaned),
+        output_path,
     )
     return output_path
 
@@ -101,7 +106,8 @@ def convert_html(html_path: Path, raw_dir: Path, output_dir: Path) -> Path | Non
 def convert_all(
     raw_dir: str | Path = "data/raw", output_dir: str | Path = "data/processed"
 ) -> list[Path]:
-    """Converts every *.html anywhere under raw_dir into a clean .txt at the matching path under output_dir (skipping any that yield nothing)."""
+    """Converts every *.html anywhere under raw_dir into a clean .txt at
+    the matching path under output_dir (skipping any that yield nothing)."""
     raw_dir, output_dir = Path(raw_dir), Path(output_dir)
     html_paths = sorted(raw_dir.rglob("*.html"))
     logger.info("Found %d HTML file(s) under %s", len(html_paths), raw_dir)

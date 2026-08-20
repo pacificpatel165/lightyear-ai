@@ -61,7 +61,9 @@ def rerank(query: str, candidates: list[dict], top_k: int = 3) -> list[dict]:
         results.append(result)
         logger.info(
             "  rerank hit: %-22s doc=%-18s rerank_score=%.4f",
-            result.get("chunk_id", "?"), result.get("doc_id", "?"), score,
+            result.get("chunk_id", "?"),
+            result.get("doc_id", "?"),
+            score,
         )
 
     return results

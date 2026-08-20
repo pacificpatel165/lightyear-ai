@@ -41,7 +41,9 @@ def get_collection():
     )
     logger.info(
         "Opened collection %r at %s (%d chunks currently stored)",
-        _COLLECTION_NAME, _DB_PATH, collection.count(),
+        _COLLECTION_NAME,
+        _DB_PATH,
+        collection.count(),
     )
     return collection
 

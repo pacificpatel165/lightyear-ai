@@ -70,11 +70,15 @@ def chunk_documents(
     """
     logger.info(
         "Chunking %d documents (target_chars=%d, overlap_sentences=%d)",
-        len(docs), target_chars, overlap_sentences,
+        len(docs),
+        target_chars,
+        overlap_sentences,
     )
     records = []
     for doc in docs:
-        pieces = chunk_text(doc["text"], target_chars=target_chars, overlap_sentences=overlap_sentences)
+        pieces = chunk_text(
+            doc["text"], target_chars=target_chars, overlap_sentences=overlap_sentences
+        )
         logger.info("  %s (%d chars) -> %d chunk(s)", doc["id"], len(doc["text"]), len(pieces))
         for i, piece in enumerate(pieces):
             records.append(

@@ -15,14 +15,14 @@ Two kinds of tests:
 from __future__ import annotations
 
 import pytest
-
 from src.retrieval.bm25_index import bm25_rank, build_bm25_index
 from src.retrieval.retriever import hybrid_retrieve
 from tests.test_retrieval import KNOWN_QUERIES
 
 
 class _FakeCollection:
-    """Minimal stand-in for a Chroma collection - only .get(include=...) is needed by bm25_index.py."""
+    """Minimal stand-in for a Chroma collection - only .get(include=...)
+    is needed by bm25_index.py."""
 
     def __init__(self, ids: list[str], documents: list[str]):
         self._ids = ids

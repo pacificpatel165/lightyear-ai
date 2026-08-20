@@ -40,7 +40,9 @@ def add_turn(history: list[dict], role: str, content: str) -> None:
     if role not in ("user", "assistant"):
         raise ValueError(f"role must be 'user' or 'assistant', got {role!r}")
     history.append({"role": role, "content": content})
-    logger.info("Added %s turn (%d chars); history now has %d turn(s)", role, len(content), len(history))
+    logger.info(
+        "Added %s turn (%d chars); history now has %d turn(s)", role, len(content), len(history)
+    )
 
 
 def build_retrieval_query(history: list[dict], question: str) -> str:
@@ -62,7 +64,8 @@ def build_retrieval_query(history: list[dict], question: str) -> str:
 
 
 def format_history_for_prompt(history: list[dict]) -> str:
-    """Formats the most recent turns as plain conversation text for build_prompt()'s history_text argument."""
+    """Formats the most recent turns as plain conversation text for
+    build_prompt()'s history_text argument."""
     recent = history[-MAX_HISTORY_TURNS_FOR_PROMPT:]
     if not recent:
         return ""

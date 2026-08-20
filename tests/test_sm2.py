@@ -10,7 +10,6 @@ from __future__ import annotations
 import datetime
 
 import pytest
-
 from src.features.sm2 import next_review_date, sm2_update
 
 

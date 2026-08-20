@@ -55,7 +55,9 @@ def generate(prompt: str, model_name: str | None = None) -> str:
     timeout = require_env_float("REQUEST_TIMEOUT_SECONDS")
     logger.info(
         "Calling Gemini model %r (prompt: %d chars, timeout=%.0fs)...",
-        model_name, len(prompt), timeout,
+        model_name,
+        len(prompt),
+        timeout,
     )
 
     model = genai.GenerativeModel(model_name)

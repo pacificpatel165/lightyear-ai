@@ -50,7 +50,8 @@ def build_prompt(question: str, chunks: list[dict], history_text: str = "") -> s
         "'it' or 'the Moon'), prefer the interpretation that continues the "
         "topic of the most recent turn above, rather than the most common "
         "general meaning.\n\n"
-        if history_text else ""
+        if history_text
+        else ""
     )
 
     prompt = (
@@ -72,7 +73,9 @@ def build_prompt(question: str, chunks: list[dict], history_text: str = "") -> s
 
     logger.info(
         "Built grounded prompt: %d chars, %d chunk(s) as context, history=%s",
-        len(prompt), len(chunks), bool(history_text),
+        len(prompt),
+        len(chunks),
+        bool(history_text),
     )
     return prompt
 

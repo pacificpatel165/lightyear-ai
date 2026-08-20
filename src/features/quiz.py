@@ -35,7 +35,8 @@ class QuizQuestion(BaseModel):
     def _correct_index_in_range(self) -> "QuizQuestion":
         if not (0 <= self.correct_index < len(self.options)):
             raise ValueError(
-                f"correct_index {self.correct_index} is out of range for {len(self.options)} options"
+                f"correct_index {self.correct_index} is out of range "
+                f"for {len(self.options)} options"
             )
         return self
 
@@ -54,7 +55,9 @@ def generate_quiz_question(topic: str, top_k: int = 3) -> QuizQuestion:
     """
     chunks = retrieve_configured(topic, top_k=top_k)
     if not chunks:
-        raise ValueError(f"No chunks retrieved for topic {topic!r} - cannot generate a quiz question.")
+        raise ValueError(
+            f"No chunks retrieved for topic {topic!r} - cannot generate a quiz question."
+        )
 
     known_ids = [c["chunk_id"] for c in chunks]
     context = "\n\n".join(f"[{c['chunk_id']}] {c['text']}" for c in chunks)
@@ -79,11 +82,14 @@ def generate_quiz_question(topic: str, top_k: int = 3) -> QuizQuestion:
     if quiz.source_chunk_id not in known_ids:
         logger.warning(
             "Quiz question cites unknown chunk id %r (expected one of %s)",
-            quiz.source_chunk_id, known_ids,
+            quiz.source_chunk_id,
+            known_ids,
         )
 
     logger.info(
         "Generated quiz question for topic %r: %r (source=%s)",
-        topic, quiz.question, quiz.source_chunk_id,
+        topic,
+        quiz.question,
+        quiz.source_chunk_id,
     )
     return quiz

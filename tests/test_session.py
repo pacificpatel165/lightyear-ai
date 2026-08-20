@@ -10,9 +10,7 @@ end-to-end (not something pytest should do automatically).
 from __future__ import annotations
 
 import pytest
-
 from src.generation.session import add_turn, build_retrieval_query, format_history_for_prompt
-
 
 # --- add_turn ---
 

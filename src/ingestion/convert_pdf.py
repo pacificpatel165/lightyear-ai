@@ -55,7 +55,11 @@ def convert_pdf(pdf_path: Path, raw_dir: Path, output_dir: Path) -> Path:
 
     logger.info(
         "%s: %d page(s), %d chars raw -> %d chars cleaned -> %s",
-        pdf_path.name, len(reader.pages), len(raw_text), len(cleaned), output_path,
+        pdf_path.name,
+        len(reader.pages),
+        len(raw_text),
+        len(cleaned),
+        output_path,
     )
     return output_path
 
@@ -63,7 +67,8 @@ def convert_pdf(pdf_path: Path, raw_dir: Path, output_dir: Path) -> Path:
 def convert_all(
     raw_dir: str | Path = "data/raw", output_dir: str | Path = "data/processed"
 ) -> list[Path]:
-    """Converts every *.pdf anywhere under raw_dir into a clean .txt at the matching path under output_dir."""
+    """Converts every *.pdf anywhere under raw_dir into a clean .txt at
+    the matching path under output_dir."""
     raw_dir, output_dir = Path(raw_dir), Path(output_dir)
     pdf_paths = sorted(raw_dir.rglob("*.pdf"))
     logger.info("Found %d PDF(s) under %s", len(pdf_paths), raw_dir)

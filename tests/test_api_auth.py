@@ -16,7 +16,6 @@ from unittest.mock import Mock
 
 import pytest
 from fastapi.testclient import TestClient
-
 from src.api import main as api_main
 from src.api import rate_limit
 

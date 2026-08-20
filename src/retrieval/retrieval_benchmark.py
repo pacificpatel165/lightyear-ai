@@ -104,12 +104,21 @@ def _benchmark_strategy(name: str, retrieve_fn) -> dict:
         )
         logger.info(
             "  [%s] %-6s %-45s -> %-20s (%.1fms)",
-            name, "PASS" if passed else "FAIL", question, top_doc_id, elapsed_ms,
+            name,
+            "PASS" if passed else "FAIL",
+            question,
+            top_doc_id,
+            elapsed_ms,
         )
 
     accuracy = sum(r["passed"] for r in per_question) / len(per_question)
     avg_latency_ms = sum(r["latency_ms"] for r in per_question) / len(per_question)
-    return {"strategy": name, "accuracy": accuracy, "avg_latency_ms": avg_latency_ms, "questions": per_question}
+    return {
+        "strategy": name,
+        "accuracy": accuracy,
+        "avg_latency_ms": avg_latency_ms,
+        "questions": per_question,
+    }
 
 
 def main() -> None:
@@ -126,7 +135,9 @@ def main() -> None:
     for r in results:
         logger.info(
             "Summary [%s]: accuracy=%.0f%% avg_latency=%.1fms",
-            r["strategy"], r["accuracy"] * 100, r["avg_latency_ms"],
+            r["strategy"],
+            r["accuracy"] * 100,
+            r["avg_latency_ms"],
         )
 
     _write_report(results)
@@ -145,7 +156,9 @@ def _write_report(results: list[dict]) -> None:
         "|----------|----------|-------------|",
     ]
     for r in results:
-        lines.append(f"| {r['strategy']} | {r['accuracy']*100:.0f}% | {r['avg_latency_ms']:.1f}ms |")
+        lines.append(
+            f"| {r['strategy']} | {r['accuracy']*100:.0f}% | {r['avg_latency_ms']:.1f}ms |"
+        )
 
     lines += ["", "## Per-question detail", ""]
     for r in results:

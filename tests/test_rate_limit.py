@@ -9,7 +9,6 @@ same reasoning as sm2.py's `from_date` parameter (Concept 30).
 from __future__ import annotations
 
 import pytest
-
 from src.api import rate_limit
 
 

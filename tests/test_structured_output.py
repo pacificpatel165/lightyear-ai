@@ -13,7 +13,6 @@ from unittest.mock import Mock
 
 import pytest
 from pydantic import BaseModel
-
 from src.generation import structured_output
 from src.generation.structured_output import (
     StructuredOutputError,

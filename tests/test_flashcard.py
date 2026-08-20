@@ -12,12 +12,15 @@ import logging
 from unittest.mock import Mock
 
 import pytest
-
 from src.features import flashcard
 from src.features.flashcard import Flashcard, generate_flashcard
 
 SAMPLE_CHUNKS = [
-    {"chunk_id": "mars-basics-0", "doc_id": "mars-basics", "text": "Mars has two moons, Phobos and Deimos."},
+    {
+        "chunk_id": "mars-basics-0",
+        "doc_id": "mars-basics",
+        "text": "Mars has two moons, Phobos and Deimos.",
+    },
 ]
 
 VALID_CARD = Flashcard(

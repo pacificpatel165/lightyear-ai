@@ -37,7 +37,6 @@ import logging
 
 import gradio as gr
 from dotenv import load_dotenv
-
 from src.gui import api_client
 from src.utils.env import require_env
 from src.utils.logging_config import configure_logging
@@ -63,7 +62,9 @@ def _base_url() -> str:
 # streamlit_app.py was.
 CUSTOM_CSS = """
 .gradio-container {
-    background: radial-gradient(circle at 15% 20%, #1b2a4a 0%, #0a0e1a 55%, #050710 100%) !important;
+    background: radial-gradient(
+        circle at 15% 20%, #1b2a4a 0%, #0a0e1a 55%, #050710 100%
+    ) !important;
     color: #e8ecf5 !important;
 }
 #login_group, #app_group .tabitem, .gr-group {

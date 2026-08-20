@@ -66,7 +66,10 @@ def retrieve(query: str, top_k: int = 3) -> list[dict]:
         )
         logger.info(
             "  hit: %-22s doc=%-18s distance=%.4f  %.55s...",
-            chunk_id, meta["doc_id"], distance, text.replace("\n", " "),
+            chunk_id,
+            meta["doc_id"],
+            distance,
+            text.replace("\n", " "),
         )
 
     return hits
@@ -85,7 +88,9 @@ def hybrid_retrieve(query: str, top_k: int = 3, candidate_n: int = 10) -> list[d
     - RRF only needs each method's rank order, not a normalized score, so
     there is nothing to calibrate.
     """
-    logger.info("Hybrid retrieval for query: %r (top_k=%d, candidate_n=%d)", query, top_k, candidate_n)
+    logger.info(
+        "Hybrid retrieval for query: %r (top_k=%d, candidate_n=%d)", query, top_k, candidate_n
+    )
 
     collection = get_collection()
 
@@ -123,7 +128,9 @@ def hybrid_retrieve(query: str, top_k: int = 3, candidate_n: int = 10) -> list[d
         )
         logger.info(
             "  hybrid hit: %-22s doc=%-18s rrf_score=%.5f",
-            chunk_id, info["doc_id"], rrf_scores[chunk_id],
+            chunk_id,
+            info["doc_id"],
+            rrf_scores[chunk_id],
         )
 
     return hits

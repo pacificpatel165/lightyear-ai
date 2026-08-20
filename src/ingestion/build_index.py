@@ -30,7 +30,8 @@ logger = logging.getLogger(__name__)
 
 
 def build_index(corpus_dir: str = "data/processed") -> None:
-    """Rebuilds the real data/chroma_db/ index from corpus_dir - resets any existing collection first."""
+    """Rebuilds the real data/chroma_db/ index from corpus_dir - resets
+    any existing collection first."""
     vector_store.reset_collection()
 
     docs = load_documents(corpus_dir)

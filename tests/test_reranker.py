@@ -16,7 +16,6 @@ Two kinds of tests, same split as test_hybrid_retriever.py:
 from __future__ import annotations
 
 import pytest
-
 from src.retrieval import reranker
 from src.retrieval.retriever import retrieve_reranked
 from tests.test_retrieval import KNOWN_QUERIES

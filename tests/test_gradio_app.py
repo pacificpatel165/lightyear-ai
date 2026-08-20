@@ -20,9 +20,7 @@ from __future__ import annotations
 
 from unittest.mock import Mock
 
-import pytest
 import requests
-
 from src.gui import gradio_app
 
 AUTH = ("admin", "secret")

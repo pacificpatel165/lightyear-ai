@@ -58,7 +58,8 @@ def generate_flashcard(topic: str, top_k: int = 3) -> Flashcard:
     if card.source_chunk_id not in known_ids:
         logger.warning(
             "Flashcard cites unknown chunk id %r (expected one of %s)",
-            card.source_chunk_id, known_ids,
+            card.source_chunk_id,
+            known_ids,
         )
 
     logger.info("Generated flashcard for topic %r: front=%r", topic, card.front)

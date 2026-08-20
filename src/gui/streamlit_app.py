@@ -25,7 +25,6 @@ import time
 import requests
 import streamlit as st
 from dotenv import load_dotenv
-
 from src.gui import api_client
 from src.utils.env import require_env
 from src.utils.logging_config import configure_logging
@@ -55,7 +54,7 @@ def get_health_status() -> bool:
     return st.session_state.get("health_status", False)
 
 
-st.set_page_config(page_title="LightYear AI", page_icon="\U0001F52D")  # telescope
+st.set_page_config(page_title="LightYear AI", page_icon="\U0001f52d")  # telescope
 
 
 def show_api_error(response: requests.Response, action: str) -> None:
@@ -208,7 +207,9 @@ def render_review(auth: tuple[str, str]) -> None:
     for card in due:
         with st.expander(card["front"]):
             st.markdown(f"**Back:** {card['back']}")
-            st.caption("Grade yourself 0 (no idea) to 5 (perfect recall) - SM-2 schedules the next review.")
+            st.caption(
+                "Grade yourself 0 (no idea) to 5 (perfect recall) - SM-2 schedules the next review."
+            )
             cols = st.columns(6)
             for grade, col in zip(range(6), cols):
                 if col.button(str(grade), key=f"grade-{card['id']}-{grade}"):
@@ -274,7 +275,7 @@ with st.sidebar:
     healthy = get_health_status()
     # Literal unicode circles, not Slack/GitHub-style :shortcode: text - st.markdown()
     # runs plain Python-Markdown, which doesn't expand emoji shortcodes.
-    status_dot = "\U0001F7E2" if healthy else "\U0001F534"
+    status_dot = "\U0001f7e2" if healthy else "\U0001f534"
     st.markdown(f"{status_dot} **LightYear AI**")
     view = st.radio(
         "Navigate",

@@ -29,7 +29,9 @@ def main() -> None:
     recs = get_recommendations()
 
     if not recs:
-        print("Nothing to recommend - either no flashcards exist yet, or everything is in good shape.")
+        print(
+            "Nothing to recommend - either no flashcards exist yet, or everything is in good shape."
+        )
         return
 
     print(f"{len(recs)} recommendation(s):\n")

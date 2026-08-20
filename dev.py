@@ -29,10 +29,10 @@ _TEST_ENV_PATH = ".env.test"
 class _Color:
     """ANSI escape codes - one per output category, so the run is scannable at a glance."""
 
-    TRACK = "\033[1;96m"          # bold bright cyan - track headers
-    UNIT = "\033[94m"             # bright blue - fast, mocked tests
+    TRACK = "\033[1;96m"  # bold bright cyan - track headers
+    UNIT = "\033[94m"  # bright blue - fast, mocked tests
     INTEGRATION = "\033[38;5;208m"  # orange (256-color) - real embedding/Chroma/SQLite I/O
-    DEV = "\033[95m"              # bright magenta - live checks (LLM calls, benchmark, recommendations)
+    DEV = "\033[95m"  # bright magenta - live checks (LLM calls, benchmark, recommendations)
     RESET = "\033[0m"
 
 
@@ -43,15 +43,30 @@ def _supports_color() -> bool:
 def _c(text: str, color: str) -> str:
     return f"{color}{text}{_Color.RESET}" if _supports_color() else text
 
+
 TRACK_B_UNIT_FILES = ["tests/test_chunker.py"]
-TRACK_B_INTEGRATION_FILES = ["tests/test_ingestion_pipeline_integration.py", "tests/test_build_index.py"]
+TRACK_B_INTEGRATION_FILES = [
+    "tests/test_ingestion_pipeline_integration.py",
+    "tests/test_build_index.py",
+]
 
-TRACK_C_FILES = ["tests/test_retrieval.py", "tests/test_hybrid_retriever.py", "tests/test_reranker.py"]
+TRACK_C_FILES = [
+    "tests/test_retrieval.py",
+    "tests/test_hybrid_retriever.py",
+    "tests/test_reranker.py",
+]
 
-TRACK_D_UNIT_FILES = ["tests/test_prompt.py", "tests/test_session.py", "tests/test_structured_output.py"]
+TRACK_D_UNIT_FILES = [
+    "tests/test_prompt.py",
+    "tests/test_session.py",
+    "tests/test_structured_output.py",
+]
 
 TRACK_E_UNIT_FILES = [
-    "tests/test_quiz.py", "tests/test_sm2.py", "tests/test_flashcard.py", "tests/test_recommendations.py",
+    "tests/test_quiz.py",
+    "tests/test_sm2.py",
+    "tests/test_flashcard.py",
+    "tests/test_recommendations.py",
 ]
 TRACK_E_INTEGRATION_FILES = ["tests/test_flashcard_store.py"]
 
@@ -187,7 +202,10 @@ def _run_track_d() -> None:
         action = _value("TRACK_D_LLM_ACTION", "ask")
         run_fn = _TRACK_D_ACTIONS.get(action)
         if run_fn is None:
-            print(f"[dev.py] Unknown TRACK_D_LLM_ACTION {action!r} (expected ask|eval|chat) - skipping.")
+            print(
+                f"[dev.py] Unknown TRACK_D_LLM_ACTION {action!r} "
+                "(expected ask|eval|chat) - skipping."
+            )
         else:
             print(_c(f"--- live LLM check: {action} ---", _Color.DEV))
             run_fn()

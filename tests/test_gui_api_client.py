@@ -23,7 +23,6 @@ from unittest.mock import Mock
 
 import pytest
 import requests
-
 from src.gui import api_client
 
 BASE_URL = "http://localhost:8000"

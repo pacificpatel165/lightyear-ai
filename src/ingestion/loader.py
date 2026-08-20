@@ -101,9 +101,7 @@ def load_documents(corpus_dir: str | Path = "data/processed") -> list[dict]:
         cleaned = clean_text(raw_text)
         doc_id = doc_id_from_path(path, corpus_dir)
         docs.append({"id": doc_id, "text": cleaned, "source_path": str(path)})
-        logger.info(
-            "  %s: %d chars raw -> %d chars cleaned", doc_id, len(raw_text), len(cleaned)
-        )
+        logger.info("  %s: %d chars raw -> %d chars cleaned", doc_id, len(raw_text), len(cleaned))
 
     logger.info("Loaded %d document(s)", len(docs))
     return docs

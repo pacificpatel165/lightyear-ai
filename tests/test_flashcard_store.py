@@ -11,7 +11,6 @@ from __future__ import annotations
 import datetime
 
 import pytest
-
 from src.features import flashcard_store
 
 pytestmark = pytest.mark.integration  # real SQLite I/O (isolated, still fast)

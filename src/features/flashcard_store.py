@@ -46,7 +46,8 @@ def get_connection() -> sqlite3.Connection:
 
 
 def add_flashcard(front: str, back: str, source_chunk_id: str) -> int:
-    """Inserts a new flashcard with SM-2's default starting state, due immediately. Returns its id."""
+    """Inserts a new flashcard with SM-2's default starting state, due
+    immediately. Returns its id."""
     today = datetime.date.today().isoformat()
     now = datetime.datetime.now().isoformat()
 
@@ -78,13 +79,15 @@ def get_all_flashcards() -> list[dict]:
 
 
 def get_due_flashcards(as_of: str | None = None) -> list[dict]:
-    """Returns every flashcard whose next_review_date is on or before `as_of` (defaults to today)."""
+    """Returns every flashcard whose next_review_date is on or before
+    `as_of` (defaults to today)."""
     as_of = as_of or datetime.date.today().isoformat()
 
     conn = get_connection()
     try:
         rows = conn.execute(
-            "SELECT * FROM flashcards WHERE next_review_date <= ? ORDER BY next_review_date", (as_of,)
+            "SELECT * FROM flashcards WHERE next_review_date <= ? ORDER BY next_review_date",
+            (as_of,),
         ).fetchall()
         due = [dict(row) for row in rows]
         logger.info("Found %d flashcard(s) due as of %s", len(due), as_of)

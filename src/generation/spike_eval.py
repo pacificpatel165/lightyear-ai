@@ -74,7 +74,9 @@ def _current_provider_and_model() -> tuple[str, str]:
     return provider, model
 
 
-def _check(q: dict, top_chunk_id: str, answer: str, hallucinated_citations: list[str]) -> tuple[bool, str]:
+def _check(
+    q: dict, top_chunk_id: str, answer: str, hallucinated_citations: list[str]
+) -> tuple[bool, str]:
     citation_ok = not hallucinated_citations
     citation_note = "" if citation_ok else f" | citations=BAD {hallucinated_citations}"
 
@@ -101,7 +103,9 @@ def main() -> None:
         top_chunk_id = chunks[0]["chunk_id"] if chunks else ""
 
         if not chunks:
-            logger.info("No chunks retrieved for #%d - skipping the LLM call (Concept 23).", q["id"])
+            logger.info(
+                "No chunks retrieved for #%d - skipping the LLM call (Concept 23).", q["id"]
+            )
             answer = NO_CONTEXT_MESSAGE
             hallucinated = []
         else:
@@ -111,9 +115,17 @@ def main() -> None:
 
         passed, detail = _check(q, top_chunk_id, answer, hallucinated)
         results.append(
-            {**q, "top_chunk_id": top_chunk_id, "answer": answer, "passed": passed, "detail": detail}
+            {
+                **q,
+                "top_chunk_id": top_chunk_id,
+                "answer": answer,
+                "passed": passed,
+                "detail": detail,
+            }
         )
-        logger.info("[%s] #%d %s -> %s", "PASS" if passed else "FAIL", q["id"], q["question"], detail)
+        logger.info(
+            "[%s] #%d %s -> %s", "PASS" if passed else "FAIL", q["id"], q["question"], detail
+        )
 
     passed_count = sum(r["passed"] for r in results)
     logger.info("Eval complete: %d/%d passed", passed_count, len(results))

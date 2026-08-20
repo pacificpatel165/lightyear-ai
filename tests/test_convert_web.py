@@ -53,7 +53,9 @@ def test_convert_html_mirrors_nested_raw_folder_under_output_dir(tmp_path):
     html_path.write_text("<html><body>irrelevant - trafilatura is mocked</body></html>")
     output_dir = tmp_path / "processed"
 
-    with patch.object(convert_web.trafilatura, "extract", return_value="Andromeda is 2.5 million ly away."):
+    with patch.object(
+        convert_web.trafilatura, "extract", return_value="Andromeda is 2.5 million ly away."
+    ):
         output_path = convert_web.convert_html(html_path, raw_dir, output_dir)
 
     assert output_path == output_dir / "galaxies" / "andromeda-star-formation.txt"

@@ -21,7 +21,6 @@ from unittest.mock import Mock
 
 import pytest
 from fastapi.testclient import TestClient
-
 from src.api import main as api_main
 from src.api import rate_limit
 from src.features.quiz import QuizQuestion
@@ -200,7 +199,9 @@ def test_quiz_returns_502_when_llm_output_never_validates(monkeypatch):
 def test_create_flashcard_generates_and_persists(monkeypatch):
     from src.features.flashcard import Flashcard
 
-    fake_card = Flashcard(front="What is Mars?", back="The fourth planet.", source_chunk_id="mars-basics-0")
+    fake_card = Flashcard(
+        front="What is Mars?", back="The fourth planet.", source_chunk_id="mars-basics-0"
+    )
     monkeypatch.setattr(api_main, "generate_flashcard", Mock(return_value=fake_card))
     monkeypatch.setattr(api_main.flashcard_store, "add_flashcard", Mock(return_value=42))
 
@@ -209,7 +210,10 @@ def test_create_flashcard_generates_and_persists(monkeypatch):
     assert response.status_code == 200
     body = response.json()
     assert body == {
-        "id": 42, "front": "What is Mars?", "back": "The fourth planet.", "source_chunk_id": "mars-basics-0"
+        "id": 42,
+        "front": "What is Mars?",
+        "back": "The fourth planet.",
+        "source_chunk_id": "mars-basics-0",
     }
 
 
@@ -234,8 +238,16 @@ def test_flashcards_due_returns_store_result(monkeypatch):
 
 
 def test_review_flashcard_returns_updated_state(monkeypatch):
-    fake_result = {"id": 1, "ease_factor": 2.6, "interval": 1, "repetitions": 1, "next_review_date": "2026-08-05"}
-    monkeypatch.setattr(api_main.flashcard_store, "review_flashcard", Mock(return_value=fake_result))
+    fake_result = {
+        "id": 1,
+        "ease_factor": 2.6,
+        "interval": 1,
+        "repetitions": 1,
+        "next_review_date": "2026-08-05",
+    }
+    monkeypatch.setattr(
+        api_main.flashcard_store, "review_flashcard", Mock(return_value=fake_result)
+    )
 
     response = client.post("/flashcards/1/review", json={"grade": 5})
 
@@ -245,7 +257,9 @@ def test_review_flashcard_returns_updated_state(monkeypatch):
 
 def test_review_flashcard_returns_404_for_unknown_id(monkeypatch):
     monkeypatch.setattr(
-        api_main.flashcard_store, "review_flashcard", Mock(side_effect=ValueError("No flashcard with id=999"))
+        api_main.flashcard_store,
+        "review_flashcard",
+        Mock(side_effect=ValueError("No flashcard with id=999")),
     )
 
     response = client.post("/flashcards/999/review", json={"grade": 3})

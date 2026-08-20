@@ -102,13 +102,17 @@ def generate_structured(prompt: str, schema: type[BaseModel], max_retries: int =
         cleaned = strip_code_fences(raw)
         try:
             result = schema.model_validate_json(cleaned)
-            logger.info("Structured output validated on attempt %d: %s", attempt + 1, schema.__name__)
+            logger.info(
+                "Structured output validated on attempt %d: %s", attempt + 1, schema.__name__
+            )
             return result
         except ValidationError as exc:
             last_error = exc
             logger.warning(
                 "Structured output failed validation on attempt %d/%d: %s",
-                attempt + 1, max_retries + 1, exc,
+                attempt + 1,
+                max_retries + 1,
+                exc,
             )
             current_prompt = (
                 f"{prompt}\n\n"

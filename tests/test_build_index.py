@@ -12,14 +12,15 @@ the app's real data/chroma_db/ is never touched).
 from __future__ import annotations
 
 import pytest
-
 from src.ingestion.build_index import build_index
 from src.retrieval import vector_store
 
 pytestmark = pytest.mark.integration  # real embedding model + Chroma
 
 
-def test_build_index_populates_an_isolated_collection_from_the_fixture_corpus(tmp_path, monkeypatch):
+def test_build_index_populates_an_isolated_collection_from_the_fixture_corpus(
+    tmp_path, monkeypatch
+):
     monkeypatch.setattr(vector_store, "_DB_PATH", str(tmp_path / "test_chroma_db"))
     monkeypatch.setattr(vector_store, "_COLLECTION_NAME", "test_build_index_collection")
 

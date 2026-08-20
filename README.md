@@ -165,6 +165,20 @@ docker compose -f docker-compose.yml up   # skips docker-compose.override.yml
 
 One accepted tradeoff, recorded in `docs/decisions.md`: the single shared image installs Streamlit *and* Gradio even when only running the `api` service (including the Render deploy) — simpler than maintaining a second, leaner Dockerfile just for that, at this project's scale.
 
+**`docker compose down` needs the same `--profile` flags you started with, or it won't fully shut down.** Compose profiles apply to `down` exactly like `up` — a service gated behind a profile isn't "in scope" for a command that doesn't name that profile, so a plain `docker compose down` after `docker compose --profile streamlit --profile gradio up` only touches `api` (no profile) and leaves `streamlit`/`gradio` running. You'll see `Network lightyear-ai_default Resource is still in use` as the tell, since Compose can't remove a network that other, still-running containers are attached to.
+
+```bash
+docker compose --profile streamlit --profile gradio down   # matches how it was started - shuts everything down
+```
+
+If you're already stuck (some containers still running, `down` keeps failing on the network), either re-run `down` with the matching profile flags, or just remove the leftover containers directly and move on:
+
+```bash
+docker compose ps -a                          # see what's still there
+docker rm -f lightyear-ai-streamlit-1 lightyear-ai-gradio-1   # or whichever containers docker ps shows
+docker compose down                            # network now has nothing attached, this succeeds
+```
+
 `--env-file`/`env_file:` gotcha (see `docs/decisions.md`): don't quote values in `.env` — Docker doesn't strip quotes the way `python-dotenv` does, and a quoted value gets passed through corrupted.
 
 ### Running in the background

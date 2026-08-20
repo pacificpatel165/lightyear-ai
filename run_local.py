@@ -16,12 +16,15 @@ either way via --gui, since day-to-day API work doesn't need it running.
 
 Usage:
     uv run python run_local.py                     # uvicorn only (default)
-    uv run python run_local.py --gui               # uvicorn + Streamlit
-    uv run python run_local.py --docker            # docker compose up, API only
-    uv run python run_local.py --docker --build    # force a rebuild first
-    uv run python run_local.py --docker --gui      # docker compose + Streamlit
+    uv run python run_local.py --gui                # uvicorn + Streamlit
+    uv run python run_local.py --gradio             # uvicorn + Gradio (Track I)
+    uv run python run_local.py --gui --gradio       # uvicorn + both GUIs
+    uv run python run_local.py --docker             # docker compose up, API only
+    uv run python run_local.py --docker --build     # force a rebuild first
+    uv run python run_local.py --docker --gui       # docker compose + Streamlit
 
-Requires: uv sync --extra dev --extra gui (gui extra only needed for --gui)
+Requires: uv sync --extra dev --extra gui (gui extra covers both Streamlit
+and Gradio - see pyproject.toml)
 """
 
 from __future__ import annotations
@@ -54,6 +57,11 @@ def _parse_args() -> argparse.Namespace:
         action="store_true",
         help="Also start the Streamlit GUI (src/gui/streamlit_app.py).",
     )
+    parser.add_argument(
+        "--gradio",
+        action="store_true",
+        help="Also start the Gradio GUI (src/gui/gradio_app.py, Track I).",
+    )
     return parser.parse_args()
 
 
@@ -80,12 +88,19 @@ def _start_streamlit() -> subprocess.Popen:
     return subprocess.Popen([sys.executable, "-m", "streamlit", "run", "src/gui/streamlit_app.py"])
 
 
+def _start_gradio() -> subprocess.Popen:
+    print("Starting GUI: Gradio (:7860)...")
+    return subprocess.Popen([sys.executable, "-m", "src.gui.gradio_app"])
+
+
 def main() -> None:
     args = _parse_args()
 
     processes = [_start_docker_compose(args.build) if args.docker else _start_uvicorn()]
     if args.gui:
         processes.append(_start_streamlit())
+    if args.gradio:
+        processes.append(_start_gradio())
 
     print("Press Ctrl+C to stop everything.")
     try:

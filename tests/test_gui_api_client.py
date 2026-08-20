@@ -85,9 +85,7 @@ def test_check_health_sends_no_auth(monkeypatch):
 
 
 def test_get_stats_sends_get_with_auth(monkeypatch):
-    mock_request = Mock(
-        return_value=_fake_response(200, {"llm_calls": {"groq": 0, "gemini": 0}})
-    )
+    mock_request = Mock(return_value=_fake_response(200, {"llm_calls": {"groq": 0, "gemini": 0}}))
     monkeypatch.setattr(api_client.requests, "request", mock_request)
 
     response = api_client.get_stats(BASE_URL, AUTH)
@@ -158,6 +156,24 @@ def test_get_recommendations_sends_get(monkeypatch):
     assert args[0] == "GET"
     assert args[1] == f"{BASE_URL}/recommendations"
     assert kwargs["auth"] == AUTH
+
+
+def test_ask_question_sends_post_with_question_and_history(monkeypatch):
+    mock_request = Mock(
+        return_value=_fake_response(
+            200, {"answer": "42 ly", "history": [], "hallucinated_citations": []}
+        )
+    )
+    monkeypatch.setattr(api_client.requests, "request", mock_request)
+    history = [{"role": "user", "content": "How far is Mars?"}]
+
+    api_client.ask_question(BASE_URL, AUTH, "How far is Proxima Centauri?", history)
+
+    args, kwargs = mock_request.call_args
+    assert args[0] == "POST"
+    assert args[1] == f"{BASE_URL}/ask"
+    assert kwargs["auth"] == AUTH
+    assert kwargs["json"] == {"question": "How far is Proxima Centauri?", "history": history}
 
 
 def test_every_call_uses_the_default_timeout(monkeypatch):

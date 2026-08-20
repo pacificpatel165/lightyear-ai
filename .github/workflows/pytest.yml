@@ -33,8 +33,9 @@ jobs:
         run: uv python install 3.12
 
       - name: Install dependencies
-        # --extra gui installs requests (and streamlit) so
-        # tests/test_gui_api_client.py (Concept 50) can import src.gui.api_client.
+        # --extra gui installs requests, streamlit, and gradio so
+        # tests/test_gui_api_client.py (Concept 50) and tests/test_gradio_app.py
+        # (Track I, Concept 64) can import src.gui.api_client / src.gui.gradio_app.
         # --extra ingest installs pypdf/trafilatura so tests/test_convert_pdf.py
         # and tests/test_convert_web.py (Track H) can import their modules.
         run: uv sync --extra dev --extra gui --extra ingest

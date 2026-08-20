@@ -16,7 +16,7 @@ Early development. See `docs/eval-questions.md` for the target questions this sy
 - **Generation:** Groq API free tier (`openai/gpt-oss-20b`, 1,000 req/day) as default, Gemini (`gemini-3.5-flash-lite`, 500 req/day) wired up as a secondary option — provider is a config switch (`GENERATION_PROVIDER` in `.env`), not a code change
 - **Backend:** FastAPI
 - **Evaluation:** RAGAS
-- **Frontend:** Streamlit / Gradio (planned)
+- **Frontend:** Streamlit (Track G) and Gradio (Track I) — two independent local GUIs, both real HTTP clients of the FastAPI app, not shortcuts around it
 
 ## Project layout
 
@@ -66,10 +66,14 @@ cp .env.example .env
 **Quick loop:**
 
 ```bash
-uv sync --extra dev
-pytest                                       # run the full suite
-pytest --cov=src --cov-report=term-missing   # with coverage
-ruff check .                                 # lint (config lives in pyproject.toml)
+uv sync --extra dev --extra gui --extra ingest   # gui/ingest needed too - several test modules
+                                                   # import src.gui/src.ingestion, which import
+                                                   # gradio/streamlit/pypdf/trafilatura at module
+                                                   # level; `uv sync --extra dev` alone leaves
+                                                   # those test files failing to collect
+uv run pytest                                     # run the full suite
+uv run pytest --cov=src --cov-report=term-missing # with coverage
+uv run ruff check .                               # lint (config lives in pyproject.toml)
 ```
 
 Unit tests live next to what they test conceptually (`tests/test_ingestion.py`, `tests/test_retrieval.py`, etc.); integration tests exercise the full ask-a-question loop against a small fixture corpus with the LLM mocked, so running the full `pytest` suite never burns free-tier API quota.
@@ -154,6 +158,19 @@ uv run streamlit run src/gui/streamlit_app.py
 
 Once logged in, the sidebar radio switches between five views: **Quiz**, **Flashcards**, **Review**, **Recommendations**, **Stats**.
 
+### Gradio GUI (local, Track I)
+
+A second local GUI (`src/gui/gradio_app.py`), running alongside Streamlit rather than replacing it — same HTTP-client-of-the-API architecture, but a single dense page (login gate, then a tab per route) instead of a sidebar-navigated app, and it covers `/ask` (chat), which Streamlit never got a tab for.
+
+```bash
+uv sync --extra gui                        # gradio is part of the gui extra, same install as Streamlit
+uv run python -m src.gui.gradio_app
+```
+
+Opens at `http://localhost:7860`. Same login model as Streamlit: enter `ADMIN_USERNAME`/`ADMIN_PASSWORD` from `.env` — the form calls the real `GET /stats` route, `200` logs you in, `401` shows an error. Credentials are held only in-memory for the session (`gr.State`), never written to disk. Once logged in, tabs across the top cover **Ask** (chat), **Quiz**, **Flashcards** (create + due + review), **Recommendations**, and **Stats**.
+
+**Public sharing (Track I, Concept 65 — not yet exercised live):** the app is designed for this — credentials live only in `gr.State`, never on disk, so a public URL still requires knowing the real admin credentials, same gate as local use. Two options once verified: pass `share=True` to `build_app().launch()` in `gradio_app.py` for a temporary public tunnel, or deploy to a free Hugging Face Space for a permanent link (the latter needs `API_BASE_URL` pointed at the live Render deploy rather than `localhost`, since a hosted Space can't reach your machine).
+
 ### Verifying the features
 
 A quick walkthrough to confirm each piece actually works end-to-end, either through the GUI or via `curl` directly against the API. All `curl` examples assume `ADMIN_USERNAME`/`ADMIN_PASSWORD` are exported in your shell (`export ADMIN_USERNAME=... ADMIN_PASSWORD=...`) and the API is running at `localhost:8000`.
@@ -185,7 +202,7 @@ A quick walkthrough to confirm each piece actually works end-to-end, either thro
 - GUI: **Stats** tab → confirm call counts appear and go up after you generate a quiz/flashcard.
 - API: `curl -u "$ADMIN_USERNAME:$ADMIN_PASSWORD" http://localhost:8000/stats`
 
-**Ask** (no dedicated GUI tab yet — API/`docs` only) — the core RAG question-answering route:
+**Ask** (Gradio's **Ask** tab, or API/`docs` directly — no Streamlit tab for this one) — the core RAG question-answering route:
 
 ```bash
 curl -u "$ADMIN_USERNAME:$ADMIN_PASSWORD" -X POST http://localhost:8000/ask \
@@ -194,16 +211,18 @@ curl -u "$ADMIN_USERNAME:$ADMIN_PASSWORD" -X POST http://localhost:8000/ask \
 
 Expect a cited answer plus `hallucinated_citations` (should be `[]` for a well-grounded answer). If `SKIP_LLM_CALLS=true` is set in `.env`, every LLM-backed route above (`/ask`, `/quiz`, `/flashcards`) returns a clearly-labeled stub instead of a real answer — unset it first if you want to verify real generation.
 
-**Running both together:** the GUI needs the API running somewhere, so normally that's two terminals (`uvicorn` in one, `streamlit run` in the other). `run_local.py` starts what you ask for from one command and stops it all on one Ctrl+C - API only by default (local uvicorn), GUI opt-in, Docker opt-in as an alternative backend:
+**Running both together:** each GUI needs the API running somewhere, so normally that's two terminals (`uvicorn` in one, `streamlit run`/`python -m src.gui.gradio_app` in the other). `run_local.py` starts what you ask for from one command and stops it all on one Ctrl+C - API only by default (local uvicorn), each GUI opt-in independently, Docker opt-in as an alternative backend:
 
 ```bash
 uv sync --extra dev --extra gui
 
 uv run python run_local.py                     # uvicorn only (default)
 uv run python run_local.py --gui                # uvicorn + Streamlit
-uv run python run_local.py --docker              # docker compose up, API only
-uv run python run_local.py --docker --build       # force a rebuild first
-uv run python run_local.py --docker --gui        # docker compose + Streamlit
+uv run python run_local.py --gradio             # uvicorn + Gradio
+uv run python run_local.py --gui --gradio       # uvicorn + both GUIs
+uv run python run_local.py --docker             # docker compose up, API only
+uv run python run_local.py --docker --build     # force a rebuild first
+uv run python run_local.py --docker --gui       # docker compose + Streamlit
 ```
 
 `--docker` runs the real `Dockerfile` image (via `docker-compose.yml`, closer to what Render runs) instead of local uvicorn - slower to start, no `--reload`, but a better smoke test before pushing. Compose only builds on the first `up`; it reuses the existing image on later runs unless you pass `--build`, so day-to-day `--docker` use doesn't rebuild every time.

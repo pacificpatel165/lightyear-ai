@@ -51,6 +51,13 @@ dev = [
 gui = [
     "streamlit>=1.38,<2.0",
     "requests>=2.31,<3.0",
+    # Track I, Concept 60 - a second, richer local GUI alongside Streamlit
+    # (docs/decisions.md). Pinned below 5.0: Gradio 5's Chatbot component
+    # changed its default message format (tuples -> OpenAI-style messages);
+    # src/gui/gradio_app.py passes type="tuples" explicitly either way, but
+    # staying on a 4.x minimum avoids other 5.0 Blocks-API breaking changes
+    # not yet verified against this app.
+    "gradio>=4.44,<5.0",
 ]
 # Track H - offline PDF/web-page-to-.txt converters (src/ingestion/
 # convert_pdf.py, convert_web.py) are one-time content-curation tools, not
@@ -99,15 +106,29 @@ addopts = "-v"
 # If either regresses (e.g. a future Python or dependency upgrade), fix the
 # actual incompatibility again rather than reaching straight for a filter.
 #
-# One exception (Concept 41): sentence-transformers==3.0.1 has invalid
-# regex escape sequences (\g, \d, \_) in its own source across three files
+# Two exceptions, both genuinely third-party and not fixable from our code:
+#
+# (Concept 41) sentence-transformers==3.0.1 has invalid regex escape
+# sequences (\g, \d, \_) in its own source across three files
 # (SentenceEvaluator.py, model_card.py, DenoisingAutoEncoderLoss.py) -
 # upstream bug, reported May 2024 (github.com/UKPLab/sentence-transformers
-# issue #2687), not fixable from our code, and no confirmed fixed release
-# to upgrade to instead. Genuinely a suppress-not-fix case, unlike the
-# chromadb/pydantic situation above.
+# issue #2687), no confirmed fixed release to upgrade to instead.
+#
+# (Track I follow-up) starlette (bundled with fastapi==0.115.0, itself
+# pinned to starlette>=0.40.0,<0.42.0 - see the groq/httpx pin note above
+# for why this project pins fastapi tightly rather than floating it)
+# imports the python-multipart package the old way (`import multipart`
+# in starlette/formparsers.py) instead of `import python_multipart` -
+# harmless (multipart form parsing works either way), but the
+# python-multipart package's own compatibility shim emits a
+# PendingDeprecationWarning every time it's imported that way. A real fix
+# means bumping starlette past whatever version starts trying
+# `python_multipart` first, not confirmed to be inside fastapi 0.115.0's
+# allowed range without actually testing it - not worth risking a wider
+# dependency-pin cascade over a warning with zero functional effect.
 filterwarnings = [
     "ignore::SyntaxWarning:sentence_transformers",
+    "ignore::PendingDeprecationWarning:starlette.formparsers",
 ]
 markers = [
     "integration: touches a real embedding model, Chroma, or SQLite - still never a live LLM call. Run with -m integration; skip with -m 'not integration'.",

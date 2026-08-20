@@ -109,6 +109,20 @@ Rough shape (renumbered to 47-51 after Track F's Concept 46 addition):
 
 ---
 
+## Track I — Gradio GUI (Phase 8, started 2026-08-20)
+
+A second local GUI alongside Streamlit (Track G), not a replacement — user-requested after finding Streamlit's flow limiting for a "normal user." Planned in stages with explicit user confirmation at each: track shape, then a multi-user-accounts idea (proposed, then deliberately dropped in favor of staying single-credential, consistent with Concept 46), then the concrete page design. Same architecture as Track G: a real HTTP client of the FastAPI app via `src/gui/api_client.py`, single shared admin credential, designed for public sharing (`share=True`/Hugging Face Spaces) from the start.
+
+60. Learn: Gradio's `Blocks` API vs `Interface`, event/callback model, `gr.State`, sharing paths ✅
+61. Design: one-page `Blocks` layout (login gate → `gr.Tabs()` per route), CSS/background styling, reuse of `api_client.py` ✅ — see `docs/decisions.md`
+62. Code: `api_client.ask_question()` + minimal skeleton (login gate + `/health` + `/ask` chat tab) ✅
+63. Code: remaining tabs — Quiz, Flashcards (create/due/review), Recommendations, Stats ✅ — `src/gui/gradio_app.py`, all callbacks as plain testable functions decoupled from Blocks wiring
+64. Test: `tests/test_gradio_app.py` — full coverage of the callback layer via mocked `api_client` calls; `build_app()`'s Blocks wiring itself left to manual verification, same convention as `streamlit_app.py` ✅
+65. Public sharing: verify `launch(share=True)` locally; document Hugging Face Spaces as the permanent option (needs pointing at the live Render API, not localhost)
+66. Checkpoint: `docs/decisions.md`, `run_local.py --gradio` option ✅ (added in Concept 63), README update
+
+---
+
 ## Ground rules
 
 - We don't start a new numbered item until the current one has working, tested code (where applicable) and a checkpoint entry.

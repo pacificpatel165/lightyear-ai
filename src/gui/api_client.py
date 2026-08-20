@@ -59,6 +59,19 @@ def get_stats(base_url: str, auth: tuple[str, str]) -> requests.Response:
     return _request("GET", base_url, "/stats", auth=auth)
 
 
+def ask_question(
+    base_url: str, auth: tuple[str, str], question: str, history: list[dict]
+) -> requests.Response:
+    """Track I, Concept 62 - POST /ask, the one route Streamlit never wired
+    up. `history` is already in AskRequest.history's shape (a list of
+    {"role": ..., "content": ...} dicts) - converting from whatever a
+    caller's own chat-widget format looks like is the caller's job, same
+    "keep this module dumb" boundary as every other function here."""
+    return _request(
+        "POST", base_url, "/ask", auth=auth, json={"question": question, "history": history}
+    )
+
+
 def generate_quiz(base_url: str, auth: tuple[str, str], topic: str) -> requests.Response:
     return _request("POST", base_url, "/quiz", auth=auth, json={"topic": topic})
 
